@@ -1,0 +1,97 @@
+// O código real do app contra as regras reais, no emulador (Auth + Firestore).
+import { initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing'
+import { GoogleAuthProvider, signInWithCredential, type User } from 'firebase/auth'
+import { collection, doc, getDoc, getDocs, setDoc, type Firestore } from 'firebase/firestore'
+import { afterAll, beforeAll, beforeEach, expect, test, vi } from 'vitest'
+
+vi.mock('../src/lib/image', () => ({ compressImage: async () => new Blob([new Uint8Array(5000)], { type: 'image/webp' }) }))
+vi.mock('firebase/auth', async (original) => ({
+  ...(await original<typeof import('firebase/auth')>()),
+  reauthenticateWithPopup: async () => undefined, // sem navegador, não há popup
+}))
+
+const { auth } = await import('../src/lib/firebase')
+const outfits = await import('../src/features/outfits/api')
+const profiles = await import('../src/features/profile/api')
+const social = await import('../src/features/social/api')
+const notifications = await import('../src/features/notifications/api')
+const { deleteAccount } = await import('../src/features/account/api')
+
+let env: RulesTestEnvironment
+const admin = (fn: (db: Firestore) => Promise<void>) =>
+  env.withSecurityRulesDisabled((ctx) => fn(ctx.firestore() as unknown as Firestore))
+
+async function login(name: string): Promise<User> {
+  const token = JSON.stringify({ sub: name, email: `${name}@example.com`, email_verified: true, name })
+  return (await signInWithCredential(auth, GoogleAuthProvider.credential(token))).user
+}
+const enter = async (name: string) => (await profiles.ensureProfile(await login(name))).profile
+const look = { files: [new File(['x'], 'a.jpg')], description: 'meu look', tags: ['casual' as const] }
+
+beforeAll(async () => {
+  env = await initializeTestEnvironment({ projectId: 'demo-drip', firestore: { host: '127.0.0.1', port: 8080 } })
+})
+afterAll(() => env?.cleanup())
+beforeEach(() => env.clearFirestore())
+
+test('postar, curtir, salvar, seguir, denunciar, bloquear e excluir a conta', async () => {
+  const ana = await enter('ana')
+  const id = await outfits.createOutfit(ana, look)
+
+  const bia = await enter('bia')
+  const biaLook = await outfits.createOutfit(bia, look)
+  const post = (await outfits.fetchOutfit(id))!
+  await outfits.setLike(bia, post, true)
+  await outfits.setSaved(bia.uid, id, true)
+  await social.setFollow(bia, ana.uid, true)
+  await social.report(bia.uid, 'outfit', id, 'spam')
+  expect((await outfits.fetchOutfit(id))?.likes).toBe(1)
+  expect((await outfits.fetchFollowingPage([ana.uid], null)).items).toHaveLength(1)
+  expect(await social.fetchFollowCounts(ana.uid)).toEqual({ followers: 1, following: 0 })
+
+  await enter('ana')
+  const list = await notifications.fetchNotifications(ana.uid)
+  expect(list.map((n) => n.type).sort()).toEqual(['follow', 'like'])
+  await notifications.markAllRead(ana.uid, list.map((n) => n.id))
+  await social.setBlocked(ana.uid, bia.uid, true)
+  expect((await social.fetchFollowCounts(ana.uid)).followers).toBe(0)
+  await social.setBlocked(ana.uid, bia.uid, false)
+  await social.setFollow(ana, bia.uid, true)
+
+  const user = await login('bia')
+  await social.setFollow(bia, ana.uid, true)
+  await deleteAccount(user, bia)
+  await admin(async (db) => {
+    for (const path of [`users/${bia.uid}`, 'usernames/bia', `outfits/${biaLook}`, `photos/${biaLook}_0`]) {
+      expect((await getDoc(doc(db, path))).exists(), path).toBe(false)
+    }
+    for (const sub of ['likes', 'saves', 'following', 'followers', 'notifications', 'blocks']) {
+      expect((await getDocs(collection(db, 'users', bia.uid, sub))).size, sub).toBe(0)
+    }
+    expect((await getDocs(collection(db, 'users', ana.uid, 'followers'))).size).toBe(0)
+    expect((await getDoc(doc(db, 'outfits', id))).data()?.likes).toBe(0)
+  })
+})
+
+test('conta da versão antiga é migrada e o e-mail some', async () => {
+  const user = await login('velha')
+  await admin(async (db) => {
+    const old = { images: ['https://example.com/a.jpg'], description: 'x', tags: [], uploaderName: 'v', createdAt: 1, likes: 3 }
+    await setDoc(doc(db, 'outfits', 'antigo1'), { ...old, uploaderId: 'outra', uploaderUsername: 'outra' })
+    await setDoc(doc(db, 'outfits', 'antigo2'), { ...old, uploaderId: user.uid, uploaderUsername: 'Velha Conta' })
+    await setDoc(doc(db, 'users', user.uid), {
+      uid: user.uid, email: 'velha@example.com', username: 'Velha Conta', displayName: 'Velha', photoURL: null, bio: 'oi',
+      createdAt: 5, savedOutfits: ['antigo1'], likedOutfits: ['antigo1'], outfitsCount: 1,
+    })
+  })
+  const { profile, created } = await profiles.ensureProfile(user)
+  expect(created).toBe(false)
+  expect(profile).toMatchObject({ bio: 'oi', createdAt: 5 })
+  expect([...(await outfits.fetchLikedIds(user.uid))]).toEqual(['antigo1'])
+  expect(await outfits.fetchSavedIds(user.uid)).toEqual(['antigo1'])
+  await admin(async (db) => {
+    expect((await getDoc(doc(db, 'users', user.uid))).data()).not.toHaveProperty('email')
+    expect((await getDoc(doc(db, 'outfits', 'antigo2'))).data()?.uploaderUsername).toBe(profile.username)
+    expect((await getDoc(doc(db, 'outfits', 'antigo1'))).data()?.likes).toBe(3)
+  })
+})

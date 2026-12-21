@@ -1,0 +1,240 @@
+rules_version = '2';
+
+// Modelo de dados
+//   users/{uid}                  perfil público (sem e-mail)
+//   users/{uid}/likes/{outfitId} likes do usuário (1 por outfit, garantido aqui)
+//   users/{uid}/saves/{outfitId} coleção de salvos (privada)
+//   usernames/{username}         reserva de username único → { uid }
+//   users/{uid}/blocks/{uid}     pessoas bloqueadas (privado)
+//   users/{uid}/following|followers/{uid}  quem segue quem (sempre em par)
+//   users/{uid}/notifications/{id}         avisos escritos por quem curtiu/seguiu
+//   users/{uid}/private/acquisition        campanha de origem (privado)
+//   outfits/{outfitId}           posts (leitura pública)
+//   photos/{outfitId}_{n}        fotos comprimidas dos posts
+//   reports/{uid}_{alvo}         denúncias (lidas só pelo console)
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- helpers ----------
+    function signedIn() { return request.auth != null; }
+    function isUser(uid) { return signedIn() && request.auth.uid == uid; }
+    function changedKeys() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    function userDoc(uid) { return /databases/$(database)/documents/users/$(uid); }
+    function outfitDoc(id) { return /databases/$(database)/documents/outfits/$(id); }
+    function likeDoc(uid, id) { return /databases/$(database)/documents/users/$(uid)/likes/$(id); }
+
+    function validUsername(name) {
+      return name is string && name.matches('^[a-z0-9._]{3,24}$');
+    }
+    function nullableString(value, max) {
+      return value == null || (value is string && value.size() <= max);
+    }
+
+    // ---------- users ----------
+    function validProfile(uid) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['uid', 'username', 'displayName', 'photoURL', 'bio', 'createdAt'])
+        && d.keys().hasAll(['uid', 'username', 'bio', 'createdAt'])
+        && d.uid == uid
+        && validUsername(d.username)
+        && d.bio is string && d.bio.size() <= 160
+        && nullableString(d.get('displayName', null), 60)
+        && nullableString(d.get('photoURL', null), 2048)
+        && d.createdAt is number;
+    }
+    function ownsUsernameAfter(uid, name) {
+      return getAfter(/databases/$(database)/documents/usernames/$(name)).data.uid == uid;
+    }
+
+    match /users/{uid} {
+      // Público, menos documentos antigos que ainda carregam e-mail. Sem listagem.
+      allow get: if isUser(uid) || resource == null || !('email' in resource.data);
+      allow create: if isUser(uid) && validProfile(uid)
+        && ownsUsernameAfter(uid, request.resource.data.username);
+      // Qualquer update precisa resultar num documento "limpo": isso também
+      // remove os campos legados (email, savedOutfits, likedOutfits, contadores).
+      allow update: if isUser(uid) && validProfile(uid)
+        && request.resource.data.createdAt == resource.data.createdAt
+        && ownsUsernameAfter(uid, request.resource.data.username);
+      allow delete: if isUser(uid);
+
+      match /private/acquisition {
+        allow read, delete: if isUser(uid);
+        allow create: if isUser(uid)
+          && request.resource.data.keys().hasOnly(['source', 'medium', 'campaign', 'content', 'createdAt'])
+          && nullableString(request.resource.data.get('source', null), 200)
+          && nullableString(request.resource.data.get('medium', null), 200)
+          && nullableString(request.resource.data.get('campaign', null), 200)
+          && nullableString(request.resource.data.get('content', null), 200)
+          && request.resource.data.createdAt is number;
+      }
+
+      match /blocks/{blockedUid} {
+        allow read, delete: if isUser(uid);
+        allow create: if isUser(uid) && uid != blockedUid && onlyCreatedAt();
+      }
+
+      // following e followers são criados juntos, no mesmo batch
+      match /following/{target} {
+        allow read: if signedIn();
+        allow create: if isUser(uid) && uid != target && onlyCreatedAt()
+          && existsAfter(followerDoc(target, uid))
+          && exists(userDoc(target))
+          && !exists(/databases/$(database)/documents/users/$(target)/blocks/$(uid));
+        allow delete: if (isUser(uid) || isUser(target)) && !existsAfter(followerDoc(target, uid));
+      }
+      match /followers/{follower} {
+        allow read: if signedIn();
+        allow create: if isUser(follower) && onlyCreatedAt() && existsAfter(followingDoc(follower, uid));
+        allow delete: if (isUser(uid) || isUser(follower)) && !existsAfter(followingDoc(follower, uid));
+      }
+
+      match /notifications/{id} {
+        allow read: if isUser(uid);
+        allow create: if signedIn() && uid != request.auth.uid && validNotification(uid, id);
+        allow update: if isUser(uid) && changedKeys().hasOnly(['read']) && request.resource.data.read == true;
+        // quem descurte/deixa de seguir retira o próprio aviso
+        allow delete: if isUser(uid)
+          || (signedIn() && (resource == null || resource.data.actorId == request.auth.uid));
+      }
+
+      match /saves/{outfitId} {
+        allow read, delete: if isUser(uid);
+        allow create: if isUser(uid)
+          && request.resource.data.keys().hasOnly(['createdAt'])
+          && request.resource.data.createdAt is number;
+      }
+
+      match /likes/{outfitId} {
+        allow read: if isUser(uid);
+        // Like normal: precisa vir num batch que incrementa outfits/{id}.likes em exatamente 1.
+        // Like legado: migração do antigo array likedOutfits (não mexe no contador).
+        allow create: if isUser(uid)
+          && request.resource.data.keys().hasOnly(['createdAt', 'legacy'])
+          && request.resource.data.createdAt is number
+          && (isLegacyLike(uid, outfitId) || likesDelta(outfitId, 1));
+        allow delete: if isUser(uid)
+          && (!exists(outfitDoc(outfitId)) || likesDelta(outfitId, -1));
+      }
+    }
+
+    function onlyCreatedAt() {
+      return request.resource.data.keys().hasOnly(['createdAt']) && request.resource.data.createdAt is number;
+    }
+    function followerDoc(target, follower) {
+      return /databases/$(database)/documents/users/$(target)/followers/$(follower);
+    }
+    function followingDoc(follower, target) {
+      return /databases/$(database)/documents/users/$(follower)/following/$(target);
+    }
+    function validNotification(owner, id) {
+      let d = request.resource.data;
+      let actor = request.auth.uid;
+      return d.keys().hasOnly(['type', 'actorId', 'actorUsername', 'actorPhotoURL', 'outfitId', 'createdAt', 'read'])
+        && d.actorId == actor
+        && d.read == false
+        && d.createdAt is number
+        && nullableString(d.get('actorPhotoURL', null), 2048)
+        && d.actorUsername == get(userDoc(actor)).data.username
+        && ((d.type == 'follow' && id == 'follow_' + actor && d.outfitId == null
+              && existsAfter(followerDoc(owner, actor)))
+         || (d.type == 'like' && d.outfitId is string && id == 'like_' + actor + '_' + d.outfitId
+              && existsAfter(likeDoc(actor, d.outfitId))
+              && get(outfitDoc(d.outfitId)).data.uploaderId == owner));
+    }
+    function isLegacyLike(uid, outfitId) {
+      return request.resource.data.get('legacy', false) == true
+        && outfitId in get(userDoc(uid)).data.get('likedOutfits', []);
+    }
+    function likesDelta(outfitId, delta) {
+      return getAfter(outfitDoc(outfitId)).data.likes == get(outfitDoc(outfitId)).data.likes + delta;
+    }
+
+    // ---------- usernames ----------
+    match /usernames/{name} {
+      allow read: if signedIn();
+      // create em doc existente é tratado como update (negado) → unicidade garantida
+      allow create: if signedIn() && validUsername(name)
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid
+        && getAfter(userDoc(request.auth.uid)).data.username == name;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid
+        && (!existsAfter(userDoc(request.auth.uid))
+          || getAfter(userDoc(request.auth.uid)).data.username != name);
+      allow update: if false;
+    }
+
+    // ---------- outfits ----------
+    function validNewOutfit(outfitId) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['images', 'description', 'tags', 'uploaderId', 'uploaderName',
+                               'uploaderUsername', 'uploaderPhotoURL', 'createdAt', 'likes'])
+        && d.uploaderId == request.auth.uid
+        && outfitId.matches('^[A-Za-z0-9]{20}$')
+        && d.images is list && d.images.size() >= 1 && d.images.size() <= 4
+        // só fotos deste post — nada de URLs externas
+        && d.images.join(',').matches('^fs:' + outfitId + '_[0-3](,fs:' + outfitId + '_[0-3]){0,3}$')
+        && d.description is string && d.description.size() <= 200
+        && d.tags is list && d.tags.size() <= 3
+        && d.uploaderName is string && d.uploaderName.size() <= 60
+        && d.uploaderUsername == get(userDoc(request.auth.uid)).data.username
+        && nullableString(d.get('uploaderPhotoURL', null), 2048)
+        && d.createdAt is number
+        && d.likes == 0;
+    }
+    function isOwnerEdit() {
+      let d = request.resource.data;
+      return resource.data.uploaderId == request.auth.uid
+        && changedKeys().hasOnly(['description', 'tags', 'uploaderName', 'uploaderUsername', 'uploaderPhotoURL'])
+        && d.description is string && d.description.size() <= 200
+        && d.tags is list && d.tags.size() <= 10
+        && d.uploaderName is string && d.uploaderName.size() <= 60
+        && nullableString(d.get('uploaderPhotoURL', null), 2048)
+        && d.uploaderUsername == get(userDoc(request.auth.uid)).data.username;
+    }
+    function isLikeToggle(outfitId) {
+      let like = likeDoc(request.auth.uid, outfitId);
+      let before = resource.data.likes;
+      let after = request.resource.data.likes;
+      return changedKeys().hasOnly(['likes'])
+        && ((after == before + 1 && !exists(like) && existsAfter(like))
+         || (after == before - 1 && exists(like) && !existsAfter(like)));
+    }
+
+    match /outfits/{outfitId} {
+      allow read: if true;
+      allow create: if signedIn() && validNewOutfit(outfitId);
+      allow update: if signedIn() && (isOwnerEdit() || isLikeToggle(outfitId));
+      allow delete: if signedIn() && resource.data.uploaderId == request.auth.uid;
+    }
+
+    // ---------- fotos ----------
+    match /photos/{photoId} {
+      allow get: if true;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'outfitId', 'data', 'type', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.outfitId is string
+        && photoId.matches('^' + request.resource.data.outfitId + '_[0-3]$')
+        && request.resource.data.data is bytes
+        && request.resource.data.data.size() <= 400 * 1024
+        && request.resource.data.type in ['image/webp', 'image/jpeg']
+        && request.resource.data.createdAt is number
+        && getAfter(outfitDoc(request.resource.data.outfitId)).data.uploaderId == request.auth.uid;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // ---------- denúncias ----------
+    match /reports/{reportId} {
+      allow get: if signedIn() && (resource == null || resource.data.reporterId == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['reporterId', 'targetType', 'targetId', 'reason', 'createdAt'])
+        && request.resource.data.reporterId == request.auth.uid
+        && request.resource.data.targetType in ['outfit', 'user']
+        && request.resource.data.targetId is string
+        && reportId == request.auth.uid + '_' + request.resource.data.targetId
+        && request.resource.data.reason in ['impropria', 'roubada', 'assedio', 'spam', 'outro']
+        && request.resource.data.createdAt is number;
+    }
+  }
+}
