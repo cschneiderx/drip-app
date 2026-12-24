@@ -124,9 +124,12 @@ export function useToggleSave() {
       await qc.cancelQueries({ queryKey: idsKey })
       const previousIds = qc.getQueryData<string[]>(idsKey)
       const previousOutfits = qc.getQueryData<Outfit[]>(outfitsKey)
-      qc.setQueryData<string[]>(idsKey, (ids = []) =>
-        saved ? [outfit.id, ...ids.filter((id) => id !== outfit.id)] : ids.filter((id) => id !== outfit.id),
-      )
+      // se a lista ainda não chegou, não inventa uma só com este look: busca de novo no fim
+      if (previousIds) {
+        qc.setQueryData<string[]>(idsKey, (ids = []) =>
+          saved ? [outfit.id, ...ids.filter((id) => id !== outfit.id)] : ids.filter((id) => id !== outfit.id),
+        )
+      }
       if (previousOutfits) {
         qc.setQueryData<Outfit[]>(outfitsKey, (list = []) =>
           saved ? [outfit, ...list.filter((o) => o.id !== outfit.id)] : list.filter((o) => o.id !== outfit.id),
@@ -137,6 +140,9 @@ export function useToggleSave() {
     onError: (_error, _vars, context) => {
       qc.setQueryData(idsKey, context?.previousIds)
       qc.setQueryData(outfitsKey, context?.previousOutfits)
+    },
+    onSettled: (_data, _error, _vars, context) => {
+      if (!context?.previousIds) void qc.invalidateQueries({ queryKey: idsKey })
     },
   })
 }

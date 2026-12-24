@@ -14,6 +14,9 @@ interface Picked {
 
 const ACCEPT = 'image/jpeg,image/png,image/webp,image/heic,image/heif,image/avif'
 
+// Alguns aparelhos mandam a foto HEIC sem dizer o tipo: aí vale a extensão
+const isPhoto = (f: File) => f.type.startsWith('image/') || (!f.type && /\.hei[cf]$/i.test(f.name))
+
 export default function UploadPage() {
   const navigate = useNavigate()
   const create = useCreateOutfit()
@@ -32,7 +35,9 @@ export default function UploadPage() {
   useEffect(() => () => pickedRef.current.forEach((p) => URL.revokeObjectURL(p.url)), [])
 
   const addFiles = (list: FileList | null) => {
-    const images = Array.from(list ?? []).filter((f) => f.type.startsWith('image/'))
+    const files = Array.from(list ?? [])
+    const images = files.filter(isPhoto)
+    if (images.length < files.length) toast.error('Só dá para postar fotos. Use JPG, PNG ou WebP.')
     const room = MAX_IMAGES - picked.length
     if (images.length > room) toast.error(`Máximo de ${MAX_IMAGES} fotos por outfit.`)
     const accepted = images.slice(0, room).map((file) => ({ file, url: URL.createObjectURL(file) }))
