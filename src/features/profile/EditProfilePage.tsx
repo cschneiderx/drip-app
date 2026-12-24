@@ -26,7 +26,8 @@ export default function EditProfilePage() {
   const formatError = usernameError(username)
   const changedUsername = username !== profile.username
 
-  // Verifica disponibilidade com debounce
+  // Verifica disponibilidade com debounce, e de novo se o salvar falhar (alguém pode ter pego o nome)
+  const saveFailed = update.isError
   useEffect(() => {
     if (!changedUsername || formatError) return
     let cancelled = false
@@ -40,7 +41,7 @@ export default function EditProfilePage() {
       cancelled = true
       clearTimeout(timer)
     }
-  }, [username, changedUsername, formatError, profile.uid])
+  }, [username, changedUsername, formatError, profile.uid, saveFailed])
 
   const status: Availability = !changedUsername || formatError ? 'idle' : availability
   const error = formatError ?? (status === 'taken' ? 'Esse username já está em uso.' : null)
@@ -55,6 +56,7 @@ export default function EditProfilePage() {
           toast.success('Perfil atualizado')
           navigate('/profile', { replace: true })
         },
+        onError: () => setAvailability('idle'),
       },
     )
   }
