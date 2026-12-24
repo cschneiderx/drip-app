@@ -39,7 +39,7 @@ export function LoginPromptProvider({ children }: { children: ReactNode }) {
   }, [])
 
   useEffect(() => {
-    if (state.status === 'error') dialog.current?.close()
+    if (state.status === 'error' || state.status === 'deleting') dialog.current?.close()
     if (state.status !== 'ready') return
     const intent = pending.current
     pending.current = null

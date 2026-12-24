@@ -13,6 +13,7 @@ const FIREBASE_MESSAGES: Record<string, string> = {
   'not-found': 'Não encontrado.',
   'failed-precondition': 'Índice do Firestore ausente — publique o firestore.indexes.json.',
   'resource-exhausted': 'O app atingiu o limite de uso de hoje. Tente amanhã.',
+  'auth/requires-recent-login': 'Confirme o login de novo para terminar.',
   'auth/user-mismatch': 'Entre com a mesma conta que você quer excluir.',
 }
 

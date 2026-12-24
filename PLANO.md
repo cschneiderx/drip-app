@@ -9,7 +9,7 @@ App de descobrir looks no estilo swipe (passar, curtir, salvar, seguir e postar)
 
 ## Feito
 
-Conferido no código em 23/12/2026 (leitura do código e dos testes; as telas não foram clicadas uma a uma). ✅ = tem teste automático; ⚠️ = teste cobre só uma parte; ❌ = existe, mas sem teste. Atualizado em 24/12 depois das tarefas 3 a 9.
+Conferido no código em 23/12/2026 (leitura do código e dos testes; as telas não foram clicadas uma a uma). ✅ = tem teste automático; ⚠️ = teste cobre só uma parte; ❌ = existe, mas sem teste. Atualizado em 24/12 depois das tarefas 3 a 10.
 
 **Fase 1: base segura**
 - ✅ Regras do Firestore: `firestore.rules`, com testes em `tests/rules.test.ts`.
@@ -33,7 +33,7 @@ Conferido no código em 23/12/2026 (leitura do código e dos testes; as telas n�
 **Fase 4: requisitos de lançamento**
 - ✅ Postar com fotos no Firestore: `src/features/outfits/api.ts` e `src/lib/photos.ts`, testados em `tests/app.test.ts` e `src/lib/photos.test.ts`. ⚠️ Compressão: `src/lib/image.ts` (só o cálculo do tamanho tem teste).
 - ❌ Termos e privacidade: `src/features/legal/LegalPage.tsx`. Falta o e-mail de contato.
-- ✅ Excluir conta: `src/features/account/api.ts`, testado em `tests/app.test.ts`.
+- ✅ Excluir conta: `src/features/account/api.ts`, testado em `tests/deleteAccount.test.ts` (varre o banco inteiro). Se parar no meio, o app oferece terminar: `src/features/account/FinishDeletion.tsx`.
 - ✅ Denunciar e bloquear: `src/features/social/api.ts` e `src/features/social/SafetyMenu.tsx`. Esconder bloqueados tem teste nos avisos e no feed.
 - Conteúdo inicial: ainda não, ver "Precisa de você".
 
@@ -61,6 +61,7 @@ O Claude faz sozinho, nesta ordem:
 7. [x] **Guardar o que o visitante já passou.** Ao fazer login, a lista de looks passados recomeça do zero (`src/features/feed/usePassed.ts`). *Pronto:* os passados como visitante continuam escondidos depois do login, com teste. **Feito em 24/12/2026.**
 8. [x] **Completar os testes das regras.** Faltam: ler ou escrever salvos de outra pessoa, mais de 4 fotos, campo extra no perfil (ex.: e-mail), trocar username liberando o antigo, dona edita a descrição e outra pessoa não, curtida antiga forjada, campanha de origem só para a dona. *Pronto:* casos passando no `npm run test:rules`. **Feito em 24/12/2026** (32 testes no total).
 9. [x] **Testar o que está sem teste.** Consentimento (nada carrega antes do aceite nem depois da recusa), gravação da campanha no cadastro e remoção dela ao excluir a conta, bloqueados fora do feed, salvar depois do login, convite de instalação. *Pronto:* testes passando. **Feito em 24/12/2026** (44 testes no `npm test`).
+10. [x] **Conferir que excluir a conta apaga tudo.** Também se o app fechar no meio. *Pronto:* teste que procura uid, username, nome, foto e e-mail no banco inteiro depois da exclusão. **Feito em 24/12/2026.** Os testes acharam e corrigiram: repetir a exclusão falhava sempre; foto já removida e curtida em look antigo travavam; sobravam avisos com nome e foto em looks apagados, looks antigos sem data, quem seguiu durante a exclusão e dados no aparelho. O que fica de propósito está no `README.md`. A correção ainda não foi publicada.
 
 ## Decisões (23/12/2026)
 
@@ -79,3 +80,5 @@ O Claude faz sozinho, nesta ordem:
 - **E-mail de contato:** qual e-mail público mostrar nos termos e na privacidade (`VITE_CONTACT_EMAIL`). Hoje as páginas falam em "canal de contato" sem dizer qual.
 - **IDs dos pixels** da Meta e do TikTok: só quando for anunciar.
 - **Publicar** (`npm run deploy`) é sempre com você.
+- **Publicar a exclusão de conta:** regras, índices e site juntos (`npm run deploy`). O índice novo pode levar alguns minutos; até lá, excluir avisa o erro e não apaga nada. Depois, testar com uma conta de teste.
+- **Texto de privacidade (sugestão):** ele diz que as denúncias enviadas são mantidas, mas não que também ficam os bloqueios e as denúncias feitos por outras pessoas. Vale acrescentar.

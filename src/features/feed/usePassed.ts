@@ -11,6 +11,9 @@ export function adoptGuestPassed(uid: string) {
   writeList(keyOf(''), [])
 }
 
+/** Ao excluir a conta. */
+export const forgetPassed = (uid: string) => writeList(keyOf(uid), [])
+
 /** Outfits que a pessoa passou (lembrados neste dispositivo); `uid` vazio = visitante. */
 export function usePassed(uid: string) {
   const key = keyOf(uid)

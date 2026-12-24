@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs'
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing'
 import {
-  Bytes, collection, deleteDoc, doc, getDoc, getDocs, increment, setDoc, setLogLevel, updateDoc, writeBatch, type Firestore,
+  Bytes, collection, collectionGroup, deleteDoc, deleteField, doc, getDoc, getDocs, increment, query, setDoc, setLogLevel,
+  updateDoc, where, writeBatch, type Firestore,
 } from 'firebase/firestore'
-import { afterAll, beforeAll, beforeEach, describe, test } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest'
 
 const POST = 'a'.repeat(20)
 const NEW_POST = 'b'.repeat(20)
@@ -132,6 +133,11 @@ describe('postar', () => {
     await assertSucceeds(deleteDoc(doc(as('ana'), 'photos', `${POST}_0`)))
     await assertSucceeds(deleteDoc(doc(as('ana'), 'outfits', POST)))
   })
+  test('apagar uma foto que já não existe não trava, mas a de outra pessoa continua protegida', async () => {
+    await assertSucceeds(deleteDoc(doc(as('bia'), 'photos', `${NEW_POST}_0`)))
+    await assertFails(deleteDoc(doc(guest(), 'photos', `${NEW_POST}_0`)))
+    await assertFails(deleteDoc(doc(as('bia'), 'photos', `${POST}_0`)))
+  })
 })
 
 describe('curtir', () => {
@@ -157,6 +163,17 @@ describe('curtir', () => {
     await assertFails(like('bia', true, 50))
     await assertFails(updateDoc(doc(as('bia'), 'outfits', POST), { likes: 1 }))
   })
+  test('look antigo sem contador: curte e descurte, sem inflar', async () => {
+    await env.withSecurityRulesDisabled((ctx) =>
+      updateDoc(doc(ctx.firestore() as unknown as Firestore, 'outfits', POST), { likes: deleteField() }))
+    await assertFails(like('bia', true, 50))
+    await assertFails(updateDoc(doc(as('bia'), 'outfits', POST), { likes: 1 }))
+    await assertSucceeds(like('bia', true))
+    await env.withSecurityRulesDisabled((ctx) =>
+      updateDoc(doc(ctx.firestore() as unknown as Firestore, 'outfits', POST), { likes: deleteField() }))
+    await assertFails(like('bia', false, -50))
+    await assertSucceeds(like('bia', false))
+  })
   test('curtida antiga só vale se estava na lista antiga da pessoa', async () => {
     const legacy = (uid: string, id: string) =>
       setDoc(doc(as(uid), 'users', uid, 'likes', id), { createdAt: now, legacy: true })
@@ -177,6 +194,18 @@ describe('curtir', () => {
     await assertFails(getDoc(doc(as('bia'), ...path)))
     await assertSucceeds(getDoc(doc(as('ana'), ...path)))
     await assertSucceeds(updateDoc(doc(as('ana'), ...path), { read: true }))
+  })
+  test('avisos: quem deixou acha só os próprios, para poder apagar', async () => {
+    await like('bia', true)
+    await like('caio', true)
+    const all = (db: Firestore) => collectionGroup(db, 'notifications')
+    const from = (db: Firestore, actor: string) => getDocs(query(all(db), where('actorId', '==', actor)))
+    const mine = await assertSucceeds(from(as('bia'), 'bia'))
+    expect(mine.docs.map((d) => d.id)).toEqual([`like_bia_${POST}`])
+    await assertFails(from(as('bia'), 'caio'))
+    await assertFails(getDocs(all(as('bia'))))
+    await assertFails(getDocs(collection(as('bia'), 'users', 'ana', 'notifications')))
+    await assertFails(from(guest(), 'bia'))
   })
 })
 

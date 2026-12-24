@@ -106,6 +106,15 @@ export function readAcquisition(): Acquisition | null {
   return landingUtm
 }
 
+/** Ao excluir a conta: a campanha guardada no aparelho também sai. */
+export function forgetAcquisition() {
+  try {
+    localStorage.removeItem(UTM_KEY)
+  } catch {
+    // sem armazenamento: não há o que apagar
+  }
+}
+
 // ---------- carregamento e eventos ----------
 
 let started = false

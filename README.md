@@ -41,6 +41,26 @@ As regras e o site novos precisam ir juntos: o site abre o feed sem login, e as 
   `utm_source`, `utm_campaign` etc.; a origem fica em `users/{uid}/private/acquisition`.
 - **Denúncias** chegam em `reports/` e são lidas no console do Firebase.
 
+## Excluir a conta
+
+Em Perfil → Editar perfil → Excluir conta (`features/account/api.ts`). Apaga perfil, usernames reservados, campanha de
+origem, looks e fotos, curtidas (descontando dos contadores), salvos, bloqueios, vínculos de seguir nos dois sentidos,
+avisos recebidos e os deixados nos outros, o que o aparelho guardava da pessoa (looks passados e campanha) e, por
+último, o login.
+
+Se o app fechar no meio, uma marca no aparelho (`drip:excluindo`) faz a próxima abertura mostrar "Falta terminar a
+exclusão da sua conta". Em outro aparelho não há marca: o app abre com um perfil novo, e excluir de novo apaga o resto.
+
+Fica de propósito:
+
+- **Denúncias que a pessoa enviou:** a página de privacidade avisa que são mantidas para segurança.
+- **Denúncias contra ela:** para a moderação não se perder.
+- **Bloqueios que outras pessoas fizeram dela:** pertencem a quem bloqueou e guardam só o código da conta (uid).
+- **Escolha sobre cookies:** é do aparelho, não da conta.
+
+Um look apagado à mão no console deixa as fotos órfãs em `photos/`: apague as duas coisas, porque o app só acha as
+fotos pelo look.
+
 ## Limites do plano grátis
 
 | Limite | Na prática |

@@ -5,6 +5,7 @@ import { track } from '../../lib/analytics'
 import { auth, googleProvider } from '../../lib/firebase'
 import { errorCode } from '../../lib/errors'
 import { qk } from '../../lib/queryKeys'
+import { isDeleting } from '../account/pending'
 import { adoptGuestPassed } from '../feed/usePassed'
 import { ensureProfile, getProfile } from '../profile/api'
 import type { UserProfile } from '../../types'
@@ -13,6 +14,7 @@ type AuthState =
   | { status: 'loading' }
   | { status: 'signedOut' }
   | { status: 'ready'; user: User; profile: UserProfile }
+  | { status: 'deleting'; user: User }
   | { status: 'error'; user: User; error: unknown }
 
 interface AuthContextValue {
@@ -36,6 +38,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!user) {
         queryClient.clear()
         setState({ status: 'signedOut' })
+        return
+      }
+      // antes de ensureProfile, que recriaria o perfil já apagado
+      if (isDeleting(user.uid)) {
+        setState({ status: 'deleting', user })
         return
       }
       setState({ status: 'loading' })
