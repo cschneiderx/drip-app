@@ -35,7 +35,7 @@ As regras e o site novos precisam ir juntos: o site abre o feed sem login, e as 
   é concluída logo depois (`features/auth/LoginPrompt.tsx`). Dentro do Instagram/TikTok o Google bloqueia login,
   então mostramos como abrir no navegador.
 - **Fotos** são comprimidas no aparelho (até 350 KB) e guardadas no Firestore, em `photos/`, porque o Storage exige
-  cartão. Tudo passa por `lib/photos.ts` e `components/Photo.tsx`, então migrar depois mexe só ali e no upload.
+  cartão. Guardar, ler e apagar passa só por `lib/photos.ts`: para migrar, mude esse arquivo e a regra de `images` em `firestore.rules`.
 - **Curtidas, seguidores e avisos** são gravados em lote pelo próprio app; `firestore.rules` confere cada gravação.
 - **Medição** (`lib/analytics.ts`) só carrega depois do aceite e só no site publicado. Use links de anúncio com
   `utm_source`, `utm_campaign` etc.; a origem fica em `users/{uid}/private/acquisition`.

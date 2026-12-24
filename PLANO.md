@@ -1,7 +1,7 @@
 # DRIP — plano
 
 > Documento de controle do app. O autopilot de sexta segue os **Próximos passos** de cima para baixo e atualiza este arquivo e o [Quadro](https://claude.ai/artifact/WpyogTkWDUC6g69p36vD7Y) a cada tarefa.
-> **Rascunho de 20/12/2026**, feito pelo Claude a partir do código e de `docs/superpowers/specs/2026-12-04-lancamento-design.md`. Itens marcados *(a confirmar)* não foram conferidos rodando o app.
+> **Rascunho de 20/12/2026**, feito pelo Claude a partir do código e de `docs/superpowers/specs/2026-12-04-lancamento-design.md`.
 
 ## O que é
 
@@ -9,15 +9,39 @@ App de descobrir looks no estilo swipe (passar, curtir, salvar, seguir e postar)
 
 ## Feito
 
-- Versão grátis das fases 1 a 5 do design de lançamento *(a confirmar item a item na tarefa 2)*:
-  - regras do Firestore com testes (`tests/rules.test.ts`);
-  - feed, looks e perfis sem login; curtir, salvar, seguir e postar pedem login e concluem a ação depois (`features/auth/LoginPrompt.tsx`);
-  - fotos comprimidas no aparelho e guardadas no Firestore (`lib/photos.ts`);
-  - avisos dentro do app (`features/notifications`), seguir pessoas (`features/social`);
-  - medição com consentimento e UTM (`lib/analytics.ts`, `lib/utm.ts`);
-  - páginas legais (`features/legal`), denúncias em `reports/`, conta (`features/account`);
-  - convite para instalar na tela inicial (`lib/install.ts`).
-- Fase 6 (lojas) fica para depois, porque tem custo.
+Conferido no código em 23/12/2026 (leitura do código e dos testes; as telas não foram clicadas uma a uma). ✅ = tem teste automático; ⚠️ = teste cobre só uma parte; ❌ = existe, mas sem teste. O que falta está em "Próximos passos" (5 a 9).
+
+**Fase 1: base segura**
+- ⚠️ Regras do Firestore: `firestore.rules`, com testes em `tests/rules.test.ts` (casos faltando: tarefa 8).
+- ✅ Migração das contas antigas: `src/features/profile/api.ts`, testada em `tests/app.test.ts`.
+- Git e site no ar em `ohyeah-8adf6.web.app` (`firebase.json`); o endereço respondeu em 23/12.
+
+**Fase 2: ver antes de logar**
+- ⚠️ Feed, looks e perfis sem login: `src/app/router.tsx` e `src/features/auth/RequireAuth.tsx`. A leitura pública tem teste nas regras; as telas, não.
+- ⚠️ Convite de login que conclui curtir e salvar: `src/features/auth/LoginPrompt.tsx`. Curtir tem teste (`src/features/auth/visitor.test.tsx`); salvar, não (tarefa 9). Seguir **não** é concluído (tarefa 5).
+- ✅ Aviso para sair do navegador do Instagram/TikTok: `src/lib/inAppBrowser.ts`, testado em `src/lib/growth.test.ts`.
+- ❌ Compartilhar look: `src/features/outfits/OutfitPage.tsx`. Compartilhar perfil não existe (tarefa 6).
+- ❌ Prévia de link única para o site todo: `index.html` e `public/og.png`.
+
+**Fase 3: medição**
+- ❌ Aviso de consentimento: `src/components/ConsentBanner.tsx` e `src/lib/analytics.ts`.
+- ❌ Google Analytics (configurado) e pixels da Meta e do TikTok (prontos, desligados até ter os IDs): `src/lib/analytics.ts`.
+- ❌ Os 10 eventos do design, mais `follow`: `src/lib/analytics.ts`. Curtir e salvar concluídos pelo convite de login não são contados (tarefa 5).
+- ⚠️ Campanha de origem (UTM): a leitura do link (`src/lib/utm.ts`) tem teste; a gravação no cadastro (`src/features/profile/api.ts`), não.
+
+**Fase 4: requisitos de lançamento**
+- ✅ Postar com fotos no Firestore: `src/features/outfits/api.ts` e `src/lib/photos.ts`, testados em `tests/app.test.ts` e `src/lib/photos.test.ts`. ⚠️ Compressão: `src/lib/image.ts` (só o cálculo do tamanho tem teste).
+- ❌ Termos e privacidade: `src/features/legal/LegalPage.tsx`. Falta o e-mail de contato.
+- ✅ Excluir conta: `src/features/account/api.ts`, testado em `tests/app.test.ts`.
+- ✅ Denunciar e bloquear: `src/features/social/api.ts` e `src/features/social/SafetyMenu.tsx`. ⚠️ Esconder bloqueados tem teste nos avisos, mas não no feed (`src/features/feed/deck.ts`).
+- Conteúdo inicial: ainda não, ver "Precisa de você".
+
+**Fase 5: trazer de volta**
+- ✅ Avisos dentro do app, agrupados: `src/features/notifications`.
+- ✅ Seguir pessoas, contadores e aba "seguindo": `src/features/social` e `src/features/feed/FeedPage.tsx`. Limite atual: a aba mostra looks só das 30 pessoas seguidas mais recentemente.
+- ❌ Convite para instalar na tela inicial: `src/lib/install.ts`, `src/features/profile/InstallButton.tsx` e ícones em `public/`.
+
+Ficou de fora por ter custo: push, prévia por look e a fase 6 (lojas).
 
 ## Fazendo
 
@@ -27,17 +51,29 @@ Nada no momento.
 
 O Claude faz sozinho, nesta ordem:
 
-1. [ ] **Conferir a base.** `npm ci`, `npm run lint`, `npm test` e `npm run build` passando; corrigir o que falhar. *Pronto:* os quatro comandos verdes, com a saída resumida no PR.
-2. [ ] **Conferir o "Feito" no código.** Para cada item das fases 1 a 5 do design (versão grátis), achar onde está no código e se tem teste; atualizar a seção "Feito" com o arquivo de cada item e listar em "Próximos passos" o que faltar. *Pronto:* nenhum item *(a confirmar)* restante.
-3. [ ] **Teste do caminho do visitante.** Teste de componente: visitante curte → convite de login → depois do login a curtida aparece. *Pronto:* teste passando no `npm test`.
-4. [ ] **Fotos prontas para trocar de lugar.** Deixar todo acesso a fotos atrás de uma interface única em `lib/photos.ts`, com testes, **sem mudar onde as fotos ficam** (o destino é decisão sua). *Pronto:* trocar o armazenamento exigiria mexer só em um arquivo, com testes cobrindo a interface.
+1. [x] **Conferir a base.** `npm ci`, `npm run lint`, `npm test` e `npm run build` passando; corrigir o que falhar. *Pronto:* os quatro comandos verdes, com a saída resumida no PR. **Feito em 23/12/2026**, numa cópia limpa e sem precisar corrigir nada: instalação ok, lint sem erros, 18 testes e build passando; `npm run test:rules` também (24 testes, já com as mudanças pendentes em `firestore.rules`). Ainda sem PR.
+2. [x] **Conferir o "Feito" no código.** Para cada item das fases 1 a 5 do design (versão grátis), achar onde está no código e se tem teste; atualizar a seção "Feito" com o arquivo de cada item e listar em "Próximos passos" o que faltar. *Pronto:* nenhum item *(a confirmar)* restante. **Feito em 23/12/2026.**
+3. [x] **Teste do caminho do visitante.** Teste de componente: visitante curte → convite de login → depois do login a curtida aparece. *Pronto:* teste passando no `npm test`. **Feito em 23/12/2026** em `src/features/auth/visitor.test.tsx` (feed e página do look). O teste achou um defeito, já corrigido em `LoginPrompt.tsx`: depois do login o número de curtidas do look não mudava. A correção ainda não foi publicada.
+4. [x] **Fotos prontas para trocar de lugar.** Deixar todo acesso a fotos atrás de uma interface única em `lib/photos.ts`, com testes, **sem mudar onde as fotos ficam** (o destino é decisão sua). *Pronto:* trocar o armazenamento exigiria mexer só em um arquivo, com testes cobrindo a interface. **Feito em 24/12/2026:** guardar, ler e apagar fotos fica só em `src/lib/photos.ts`, com testes em `src/lib/photos.test.ts`. As fotos continuam no Firestore. No dia da troca, além desse arquivo, ajustar `firestore.rules` (hoje só aceita posts com fotos do Firestore) e decidir se as fotos antigas também mudam.
+5. [ ] **Concluir "seguir" depois do login.** Visitante que toca em Seguir faz login e precisa tocar de novo, embora o README diga que a ação é concluída. Incluir seguir em `LoginPrompt.tsx` e contar na medição o curtir, salvar e seguir concluídos por ali. *Pronto:* teste passando para seguir como visitante.
+6. [ ] **Compartilhar perfil.** Botão que gera o link `/user/:uid`, como já existe no look. *Pronto:* botão no seu perfil e no dos outros, com teste.
+7. [ ] **Guardar o que o visitante já passou.** Ao fazer login, a lista de looks passados recomeça do zero (`src/features/feed/usePassed.ts`). *Pronto:* os passados como visitante continuam escondidos depois do login, com teste.
+8. [ ] **Completar os testes das regras.** Faltam: ler ou escrever salvos de outra pessoa, mais de 4 fotos, campo extra no perfil (ex.: e-mail), trocar username liberando o antigo, dona edita a descrição e outra pessoa não, curtida antiga forjada, campanha de origem só para a dona. *Pronto:* casos passando no `npm run test:rules`.
+9. [ ] **Testar o que está sem teste.** Consentimento (nada carrega antes do aceite nem depois da recusa), gravação da campanha no cadastro e remoção dela ao excluir a conta, bloqueados fora do feed, salvar depois do login, convite de instalação. *Pronto:* testes passando.
+
+## Decisões (23/12/2026)
+
+- **Onde anunciar:** nos dois, Meta/Instagram e TikTok. Entram os dois pixels.
+- **Conteúdo inicial:** uns 6 looks, pedidos aos amigos do Christian.
+- **Domínio:** o grátis do Firebase (`ohyeah-8adf6.web.app`).
+- **Fotos:** nada com custo por enquanto, então continuam no Firestore. Consequência: o app segue só para testes com amigos, e os anúncios esperam até as fotos mudarem de lugar.
+- **Lojas (fase 6):** depois; antes, deixar o app supimpa. Vai precisar de Mac para compilar iOS, conta Apple (US$ 99/ano) e Google (US$ 25).
+- **Nome:** em aberto. "DRIP" continua provisório.
 
 ## Precisa de você
 
-- **Onde anunciar:** Meta/Instagram, TikTok ou os dois (define quais pixels entram).
-- **Conteúdo inicial:** de onde vêm os primeiros looks, quantos, e se vocês têm direito de usar as imagens.
-- **Domínio:** próprio (ex.: `drip.app.br`, tem custo) ou o grátis do Firebase no começo.
-- **Fotos fora do Firestore antes de anunciar:** o README avisa que o plano grátis aguenta só testes com amigos. Mudar o armazenamento pode ter custo.
-- **Lojas (fase 6):** Mac para compilar iOS, conta Apple (US$ 99/ano) e Google (US$ 25).
-- **Nome:** "DRIP" ainda é provisório.
+- **Looks dos amigos:** pedir os 6 looks e o ok de cada um para usar as fotos no app.
+- **Nome:** pensar e decidir. *Recomendação do Claude:* manter "DRIP" nos testes e decidir antes do primeiro anúncio, conferindo antes se o nome está livre (marca, lojas e @ nas redes).
+- **E-mail de contato:** qual e-mail público mostrar nos termos e na privacidade (`VITE_CONTACT_EMAIL`). Hoje as páginas falam em "canal de contato" sem dizer qual.
+- **IDs dos pixels** da Meta e do TikTok: só quando for anunciar.
 - **Publicar** (`npm run deploy`) é sempre com você.

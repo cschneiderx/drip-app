@@ -1,5 +1,4 @@
 import {
-  Bytes,
   collection,
   deleteDoc,
   doc,
@@ -19,8 +18,7 @@ import {
   type QueryConstraint,
 } from 'firebase/firestore'
 import { db } from '../../lib/firebase'
-import { compressImage } from '../../lib/image'
-import { photoDoc, photoIdOf, photoRef } from '../../lib/photos'
+import { deletePhotos, savePhotos } from '../../lib/photos'
 import { likeNotification } from '../notifications/api'
 import { isOutfitTag, type Outfit, type OutfitTag, type UserProfile } from '../../types'
 
@@ -160,22 +158,13 @@ export async function createOutfit(
   const id = doc(outfitsCol).id
   const now = Date.now()
   const batch = writeBatch(db)
-  const images: string[] = []
-
-  // Uma por vez: fotos de celular são grandes e processar tudo junto estoura memória
-  for (const [i, file] of files.entries()) {
-    const blob = await compressImage(file)
-    const photoId = `${id}_${i}`
-    batch.set(photoRef(photoId), {
-      uid: author.uid,
-      outfitId: id,
-      data: Bytes.fromUint8Array(new Uint8Array(await blob.arrayBuffer())),
-      type: blob.type,
-      createdAt: now,
-    })
-    images.push(photoDoc(photoId))
-    onProgress?.(((i + 1) / files.length) * 0.7)
-  }
+  const images = await savePhotos(batch, {
+    uid: author.uid,
+    outfitId: id,
+    files,
+    createdAt: now,
+    onProgress: (fraction) => onProgress?.(fraction * 0.7),
+  })
 
   const outfit: Omit<Outfit, 'id'> = {
     images,
@@ -198,9 +187,6 @@ export async function createOutfit(
 export async function deleteOutfit(outfit: Outfit) {
   const batch = writeBatch(db)
   batch.delete(outfitRef(outfit.id))
-  for (const src of outfit.images) {
-    const photoId = photoIdOf(src)
-    if (photoId) batch.delete(photoRef(photoId))
-  }
+  await deletePhotos(batch, outfit.images)
   await batch.commit()
 }

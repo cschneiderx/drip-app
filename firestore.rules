@@ -54,7 +54,9 @@ service cloud.firestore {
       // Qualquer update precisa resultar num documento "limpo": isso também
       // remove os campos legados (email, savedOutfits, likedOutfits, contadores).
       allow update: if isUser(uid) && validProfile(uid)
-        && request.resource.data.createdAt == resource.data.createdAt
+        // cadastro antigo pode não ter createdAt: só nesse caso ele pode ser definido agora
+        && (!(resource.data.get('createdAt', null) is number)
+          || request.resource.data.createdAt == resource.data.createdAt)
         && ownsUsernameAfter(uid, request.resource.data.username);
       allow delete: if isUser(uid);
 

@@ -10,7 +10,7 @@ vi.mock('firebase/auth', async (original) => ({
   reauthenticateWithPopup: async () => undefined, // sem navegador, não há popup
 }))
 
-const { auth } = await import('../src/lib/firebase')
+const { auth, db } = await import('../src/lib/firebase')
 const outfits = await import('../src/features/outfits/api')
 const profiles = await import('../src/features/profile/api')
 const social = await import('../src/features/social/api')
@@ -94,4 +94,19 @@ test('conta da versão antiga é migrada e o e-mail some', async () => {
     expect((await getDoc(doc(db, 'outfits', 'antigo2'))).data()?.uploaderUsername).toBe(profile.username)
     expect((await getDoc(doc(db, 'outfits', 'antigo1'))).data()?.likes).toBe(3)
   })
+})
+
+test('cadastro antigo só com curtidas e salvos (sem createdAt) consegue entrar', async () => {
+  const user = await login('incompleta')
+  const ids = ['a1', 'a2', 'a3', 'a4'] // looks que já nem existem mais
+  await admin((db) => setDoc(doc(db, 'users', user.uid), { savedOutfits: ids, likedOutfits: ids }))
+
+  const { profile } = await profiles.ensureProfile(user)
+  expect(profile.username).toBe('incompleta')
+  expect(profile.createdAt).toBeGreaterThan(0)
+  expect(await outfits.createOutfit(profile, look)).toBeTruthy()
+  // depois de definida, a data não muda mais
+  await expect(setDoc(doc(db, 'users', user.uid), { ...profile, createdAt: 1 })).rejects.toMatchObject({ code: 'permission-denied' })
+  // entrar de novo já encontra o perfil pronto
+  expect(await profiles.ensureProfile(user)).toEqual({ profile, created: false })
 })

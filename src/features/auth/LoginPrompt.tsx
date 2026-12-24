@@ -48,6 +48,7 @@ export function LoginPromptProvider({ children }: { children: ReactNode }) {
         const liked = await fetchLikedIds(profile.uid)
         if (!liked.has(intent.like.id)) await setLike(profile, intent.like, true)
         await qc.invalidateQueries({ queryKey: qk.likes(profile.uid) })
+        await qc.invalidateQueries({ queryKey: qk.outfit(intent.like.id) }) // o contador mudou
         toast.like('Curtido!')
       }
       if (intent.save) {
