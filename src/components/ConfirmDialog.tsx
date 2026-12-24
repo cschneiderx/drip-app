@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import { Button } from './ui'
 
 interface ConfirmDialogProps {
@@ -24,6 +24,7 @@ export function ConfirmDialog({
   onClose,
 }: ConfirmDialogProps) {
   const ref = useRef<HTMLDialogElement>(null)
+  const id = useId()
 
   useEffect(() => {
     const dialog = ref.current
@@ -35,13 +36,15 @@ export function ConfirmDialog({
   return (
     <dialog
       ref={ref}
+      aria-labelledby={`${id}-titulo`}
+      aria-describedby={description && `${id}-texto`}
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
       className="m-auto w-[min(22rem,calc(100%-2rem))] rounded-3xl bg-white p-6 shadow-2xl backdrop:bg-black/40 backdrop:backdrop-blur-sm"
     >
-      <h2 className="font-display text-xl font-bold">{title}</h2>
-      {description && <p className="mt-2 text-sm leading-relaxed text-neutral-500">{description}</p>}
-      <div className="mt-6 flex gap-2">
+      <h2 id={`${id}-titulo`} className="font-display text-xl font-bold">{title}</h2>
+      {description && <p id={`${id}-texto`} className="mt-2 text-sm leading-relaxed text-neutral-500">{description}</p>}
+      <div className="mt-6 flex flex-wrap gap-2 *:flex-1">
         <Button variant="secondary" block onClick={onClose} disabled={loading}>
           Cancelar
         </Button>

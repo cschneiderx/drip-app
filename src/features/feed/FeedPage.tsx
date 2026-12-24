@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { Bell, Bookmark, Heart, RotateCcw, Sparkles, Users, X } from 'lucide-react'
-import { Button, buttonStyles, EmptyState, ErrorState, Skeleton } from '../../components/ui'
+import { Button, buttonStyles, EmptyState, ErrorState, Skeleton, usePageTitle } from '../../components/ui'
 import { APP_NAME } from '../../config'
 import { track } from '../../lib/analytics'
 import { errorMessage } from '../../lib/errors'
@@ -33,6 +33,7 @@ export default function FeedPage() {
 }
 
 function Feed({ uid }: { uid: string }) {
+  usePageTitle(APP_NAME)
   const guest = !uid
   const prompt = useLoginPrompt()
   const qc = useQueryClient()
@@ -56,6 +57,7 @@ function Feed({ uid }: { uid: string }) {
   const toggleSave = useToggleSave()
 
   const cardRef = useRef<SwipeCardHandle>(null)
+  const stack = useRef<HTMLElement>(null)
   const [history, setHistory] = useState<HistoryEntry[]>([])
 
   // Sem curtidas e bloqueios, a pilha mostraria looks já curtidos ou de gente bloqueada
@@ -113,8 +115,10 @@ function Feed({ uid }: { uid: string }) {
         )
       } else passed.add(outfit.id)
       setHistory((h) => [...h.slice(-19), { outfit, decision }])
+      // o que tinha o foco vai sumir (o card) ou desligar (os botões, no último look): ele fica na pilha
+      if (!next || document.activeElement?.closest('article')) stack.current?.focus()
     },
-    [current, passed, toggleLike],
+    [current, next, passed, toggleLike],
   )
 
   const undo = useCallback(() => {
@@ -123,6 +127,7 @@ function Feed({ uid }: { uid: string }) {
     if (last.decision === 'like') toggleLike.mutate({ outfit: last.outfit, liked: false })
     else passed.remove(last.outfit.id)
     setHistory((h) => h.slice(0, -1))
+    if (history.length === 1) stack.current?.focus() // o botão vai desligar
   }, [history, passed, toggleLike])
 
   const save = useCallback(() => {
@@ -132,15 +137,18 @@ function Feed({ uid }: { uid: string }) {
     if (!isSaved) toast.save('Salvo na coleção')
   }, [current, guest, isSaved, prompt, toggleSave])
 
-  // Atalhos de teclado (desktop)
+  // Atalhos de teclado (desktop). Sem letras: elas disparariam sozinhas para quem dita por voz (WCAG 2.1.4)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // segurar a tecla não decide vários looks, e Alt+← continua sendo o voltar do navegador
+      if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
       if (document.querySelector('dialog[open]')) return
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
+      // nas listas de estilos e do menu, as setas são de quem está nelas
+      if (e.target instanceof Element && e.target.closest('input, textarea, nav')) return
       if (e.key === 'ArrowRight') cardRef.current?.swipe('like')
       else if (e.key === 'ArrowLeft') cardRef.current?.swipe('pass')
-      else if (e.key === 'ArrowDown' || e.key.toLowerCase() === 's') save()
-      else if (e.key === 'Backspace' || e.key.toLowerCase() === 'z') undo()
+      else if (e.key === 'ArrowDown') save()
+      else if (e.key === 'Backspace') undo()
       else return
       e.preventDefault()
     }
@@ -179,7 +187,7 @@ function Feed({ uid }: { uid: string }) {
           <Link
             to="/notifications"
             aria-label={hasUnread ? 'Notificações (há novas)' : 'Notificações'}
-            className="relative flex size-10 items-center justify-center rounded-full bg-neutral-100 text-neutral-700"
+            className="relative flex size-10 items-center justify-center rounded-full bg-neutral-100 text-neutral-700 after:absolute after:-inset-0.5"
           >
             <Bell size={18} />
             {hasUnread && <span className="absolute top-2 right-2.5 size-2 rounded-full bg-red-500" />}
@@ -187,7 +195,7 @@ function Feed({ uid }: { uid: string }) {
         )}
       </header>
 
-      <nav aria-label="Filtrar por estilo" className="scrollbar-none -mb-1 flex shrink-0 gap-2 overflow-x-auto px-4 pb-3">
+      <nav aria-label="Filtrar por estilo" className="scrollbar-none -mt-2 -mb-1 flex shrink-0 gap-2 overflow-x-auto px-4 pt-2 pb-3">
         <TagChip active={!tag && !onlyFollowing} onClick={() => setTag(null)}>
           todos
         </TagChip>
@@ -201,7 +209,19 @@ function Feed({ uid }: { uid: string }) {
         ))}
       </nav>
 
-      <section className="relative min-h-0 flex-1 px-4 pt-1">
+      <p role="status" className="sr-only">
+        {current
+          ? `Look de @${current.uploaderUsername}${current.description && `: ${current.description}`}`
+          : exhausted && 'Não há mais looks aqui.'}
+      </p>
+
+      {/* sem min-h-0: com letra grande ou janela baixa, a tela rola em vez de um texto cobrir o outro */}
+      <section
+        ref={stack}
+        tabIndex={-1}
+        aria-label="Looks"
+        className={cn('relative flex-1 px-4 pt-1 outline-none', current && 'min-h-60')}
+      >
         {failed ? (
           <ErrorState error={failed.error} onRetry={retry} className="h-full" />
         ) : ready && !current && isFetchNextPageError && !isFetchingNextPage ? (
@@ -272,17 +292,19 @@ function Feed({ uid }: { uid: string }) {
       </section>
 
       <div className="flex shrink-0 items-center justify-center gap-4 py-4">
-        <ActionButton label="Desfazer (Z)" onClick={undo} disabled={history.length === 0} small>
+        <ActionButton label="Desfazer" shortcut="Backspace" hint="⌫" onClick={undo} disabled={history.length === 0} small>
           <RotateCcw size={18} className="text-amber-500" />
         </ActionButton>
-        <ActionButton label="Passar (←)" onClick={() => cardRef.current?.swipe('pass')} disabled={!current}>
+        <ActionButton label="Passar" shortcut="ArrowLeft" hint="←" onClick={() => cardRef.current?.swipe('pass')} disabled={!current}>
           <X size={26} strokeWidth={2.5} className="text-pass" />
         </ActionButton>
-        <ActionButton label="Curtir (→)" onClick={() => cardRef.current?.swipe('like')} disabled={!current}>
+        <ActionButton label="Curtir" shortcut="ArrowRight" hint="→" onClick={() => cardRef.current?.swipe('like')} disabled={!current}>
           <Heart size={26} strokeWidth={2.5} className="text-like" />
         </ActionButton>
         <ActionButton
-          label={isSaved ? 'Remover dos salvos (S)' : 'Salvar (S)'}
+          label={isSaved ? 'Remover dos salvos' : 'Salvar'}
+          shortcut="ArrowDown"
+          hint="↓"
           onClick={save}
           disabled={!current}
           small
@@ -302,7 +324,7 @@ function TagChip({ active, onClick, children }: { active: boolean; onClick: () =
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        'shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition',
+        'relative shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition after:absolute after:-inset-x-1 after:-inset-y-[7px]',
         active ? 'border-neutral-900 bg-neutral-900 text-white' : 'border-neutral-200 bg-white text-neutral-500',
       )}
     >
@@ -313,6 +335,8 @@ function TagChip({ active, onClick, children }: { active: boolean; onClick: () =
 
 function ActionButton({
   label,
+  shortcut,
+  hint,
   onClick,
   disabled,
   small,
@@ -320,6 +344,9 @@ function ActionButton({
   children,
 }: {
   label: string
+  /** tecla, para o leitor de tela; `hint` é como ela aparece na dica do mouse */
+  shortcut: string
+  hint: string
   onClick: () => void
   disabled?: boolean
   small?: boolean
@@ -330,7 +357,8 @@ function ActionButton({
     <button
       type="button"
       aria-label={label}
-      title={label}
+      aria-keyshortcuts={shortcut}
+      title={`${label} (${hint})`}
       onClick={onClick}
       disabled={disabled}
       className={cn(

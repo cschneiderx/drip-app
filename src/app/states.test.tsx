@@ -122,7 +122,7 @@ describe('erro do Firebase', () => {
     expect(reads).toBe(3)
     expect(screen.getByText('look número 20')).toBeTruthy()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Passar (←)' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Passar' }))
     await screen.findByText(QUOTA) // acabaram os cards: agora sim o erro aparece
     server.beforeRead = async () => undefined
     await retry()
@@ -154,7 +154,7 @@ describe('erro do Firebase', () => {
     await visit('/feed')
     await screen.findByText(QUOTA, {}, slow)
     expect(screen.queryByRole('article')).toBeNull()
-    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Curtir (→)' }).disabled).toBe(true)
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Curtir' }).disabled).toBe(true)
 
     const read: string[] = []
     server.beforeRead = async (path) => void read.push(path)
@@ -189,7 +189,7 @@ describe('erro do Firebase', () => {
   }, 10_000)
 
   test.each([
-    ['curtir', '/outfit/look1', 'likes/look1', '4', true],
+    ['curtir', '/outfit/look1', 'likes/look1', 'Curtir, 4 curtidas', true],
     ['salvar', '/outfit/look1', 'saves/look1', 'Salvar', false],
     ['seguir', '/user/ana', 'following/ana', 'Seguir', false],
   ])('%s: se a lista não carregou, avisa e busca de novo em vez de gravar às cegas', async (_n, path, entry, name, toggle) => {
@@ -229,16 +229,17 @@ describe('ações sem internet: avisam e soltam o botão', () => {
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
     return connection(false)
   }
-  const button = (name: string) => screen.getByRole<HTMLButtonElement>('button', { name })
+  const button = (name: string) => screen.getByRole('button', { name })
+  const waiting = (name: string) => button(name).getAttribute('aria-disabled') === 'true'
   afterEach(() => void vi.restoreAllMocks())
 
   test('seguir', async () => {
     await visit('/user/ana')
-    await waitFor(() => expect(button('Seguir').disabled).toBe(false))
+    await waitFor(() => expect(waiting('Seguir')).toBe(false))
     await drop()
     await userEvent.click(button('Seguir'))
     await screen.findByText(NO_CONNECTION)
-    await waitFor(() => expect(button('Seguir').disabled).toBe(false))
+    await waitFor(() => expect(waiting('Seguir')).toBe(false))
   })
 
   test('bloquear', async () => {
@@ -247,7 +248,7 @@ describe('ações sem internet: avisam e soltam o botão', () => {
     await drop()
     await userEvent.click(button('Bloquear @ana'))
     await screen.findByText(NO_CONNECTION)
-    await waitFor(() => expect(button('Bloquear @ana').disabled).toBe(false))
+    await waitFor(() => expect(waiting('Bloquear @ana')).toBe(false))
   })
 
   test('apagar', async () => {
@@ -258,7 +259,7 @@ describe('ações sem internet: avisam e soltam o botão', () => {
     await drop()
     await userEvent.click(button('Apagar'))
     await screen.findByText(NO_CONNECTION)
-    await waitFor(() => expect(button('Apagar').disabled).toBe(false))
+    await waitFor(() => expect(waiting('Apagar')).toBe(false))
     expect(server.docs.has('outfits/look1')).toBe(true)
   })
 })

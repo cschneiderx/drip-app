@@ -1,4 +1,4 @@
-import { useState, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useState, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { ArrowLeft, Loader2, type LucideIcon } from 'lucide-react'
 import { APP_NAME } from '../config'
@@ -13,7 +13,7 @@ const VARIANTS: Record<Variant, string> = {
   primary: 'bg-neutral-900 text-white hover:bg-neutral-800',
   secondary: 'bg-white text-neutral-900 border border-neutral-200 hover:border-neutral-400',
   ghost: 'text-neutral-600 hover:bg-neutral-100',
-  danger: 'bg-red-500 text-white hover:bg-red-600',
+  danger: 'bg-red-600 text-white hover:bg-red-700',
 }
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -25,7 +25,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 export function buttonStyles(variant: Variant = 'primary', block?: boolean) {
   return cn(
-    'inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-semibold transition active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40',
+    'inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-semibold transition active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40 aria-disabled:pointer-events-none aria-disabled:opacity-40',
     VARIANTS[variant],
     block && 'w-full',
   )
@@ -38,14 +38,16 @@ export function Button({
   block,
   className,
   children,
-  disabled,
   type = 'button',
+  onClick,
   ...props
 }: ButtonProps) {
   return (
     <button
       type={type}
-      disabled={disabled || loading}
+      // `disabled` tiraria o foco do botão enquanto espera, e o teclado voltaria ao começo da página
+      aria-disabled={loading || undefined}
+      onClick={loading ? (e) => e.preventDefault() : onClick}
       className={cn(buttonStyles(variant, block), className)}
       {...props}
     >
@@ -143,7 +145,7 @@ export function EmptyState({
 
 export function ErrorState({ error, onRetry, className }: { error: unknown; onRetry?: () => void; className?: string }) {
   return (
-    <div className={cn('flex flex-col items-center justify-center gap-3 px-8 py-16 text-center', className)}>
+    <div role="alert" className={cn('flex flex-col items-center justify-center gap-3 px-8 py-16 text-center', className)}>
       <p className="font-display text-xl text-neutral-800 italic">Não deu para carregar</p>
       <p className="max-w-xs text-sm text-neutral-500">{errorMessage(error)}</p>
       {onRetry && (
@@ -157,18 +159,25 @@ export function ErrorState({ error, onRetry, className }: { error: unknown; onRe
 
 // ---------- Cabeçalho ----------
 
+export function usePageTitle(title: string) {
+  useEffect(() => {
+    document.title = title === APP_NAME ? APP_NAME : `${title} · ${APP_NAME}`
+  }, [title])
+}
+
 export function PageHeader({
   title,
   back,
   right,
   className,
 }: {
-  title: ReactNode
+  title: string
   back?: boolean
   right?: ReactNode
   className?: string
 }) {
   const navigate = useNavigate()
+  usePageTitle(title)
   return (
     <header
       className={cn(
@@ -206,7 +215,7 @@ export function IconButton({
       aria-label={label}
       title={label}
       className={cn(
-        'flex size-10 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-neutral-700 transition active:scale-90 disabled:opacity-40',
+        'relative flex size-10 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-neutral-700 transition after:absolute after:-inset-0.5 active:scale-90 disabled:opacity-40',
         className,
       )}
       {...props}
@@ -233,7 +242,11 @@ export function UserChip({
     <Link
       to={`/user/${uid}`}
       onClick={(e) => e.stopPropagation()}
-      className={cn('flex min-w-0 items-center gap-2 transition active:opacity-70', className)}
+      className={cn(
+        'relative flex min-w-0 items-center gap-2 rounded transition after:absolute after:inset-x-0 after:-inset-y-2 active:opacity-70',
+        light && 'focus-visible:outline-white',
+        className,
+      )}
     >
       <Avatar src={photoURL} name={username} size={28} className={light ? 'ring-1 ring-white/30' : undefined} />
       <span className={cn('truncate text-xs font-semibold', light ? 'text-white/90' : 'text-neutral-800')}>

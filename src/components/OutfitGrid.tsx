@@ -27,6 +27,7 @@ export function OutfitGrid({ outfits }: { outfits: Outfit[] }) {
             <span className="absolute right-1.5 bottom-1.5 flex items-center gap-1 rounded-full bg-black/60 px-1.5 py-0.5 text-[10px] font-semibold text-white">
               <Heart size={9} className="fill-white" />
               {formatCount(outfit.likes)}
+              <span className="sr-only"> curtidas</span>
             </span>
           </Link>
         </li>

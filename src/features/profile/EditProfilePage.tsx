@@ -78,7 +78,7 @@ export default function EditProfilePage() {
 
         <Field label="Username" htmlFor="username" error={error} hint={status === 'free' ? 'Disponível' : undefined}>
           <div className="relative">
-            <span className="absolute top-1/2 left-4 -translate-y-1/2 text-sm text-neutral-400">@</span>
+            <span className="absolute top-1/2 left-4 -translate-y-1/2 text-sm text-neutral-500">@</span>
             <input
               id="username"
               value={username}
@@ -91,6 +91,7 @@ export default function EditProfilePage() {
               autoCorrect="off"
               spellCheck={false}
               aria-invalid={!!error}
+              aria-describedby="username-ajuda"
               className={inputClass(!!error) + ' pr-10 pl-8'}
             />
             <span className="absolute top-1/2 right-4 -translate-y-1/2">
@@ -124,7 +125,7 @@ export default function EditProfilePage() {
           />
         </Field>
 
-        <div className="flex gap-2 pt-2">
+        <div className="flex flex-wrap gap-2 pt-2 *:flex-1">
           <Button variant="secondary" block onClick={() => navigate(-1)} disabled={update.isPending}>
             Cancelar
           </Button>
@@ -141,8 +142,8 @@ export default function EditProfilePage() {
 
 function inputClass(invalid: boolean) {
   return cn(
-    'w-full rounded-xl bg-neutral-50 px-4 py-3 text-sm focus:ring-2 focus:outline-none',
-    invalid ? 'ring-2 ring-pass/40 focus:ring-pass/60' : 'focus:ring-neutral-900/10',
+    'w-full rounded-xl bg-neutral-50 px-4 py-3 text-sm placeholder:text-neutral-500 focus:ring-2 focus:outline-none',
+    invalid ? 'ring-2 ring-pass/40 focus:ring-red-600' : 'focus:ring-neutral-900/50',
   )
 }
 
@@ -161,13 +162,16 @@ function Field({
 }) {
   return (
     <div>
-      <label htmlFor={htmlFor} className="mb-1.5 block text-[10px] font-semibold tracking-widest text-neutral-400 uppercase">
+      <label htmlFor={htmlFor} className="mb-1.5 block text-[0.625rem] font-semibold tracking-widest text-neutral-500 uppercase">
         {label}
       </label>
       {children}
-      {(error || hint) && (
-        <p className={cn('mt-1.5 text-xs', error ? 'text-red-500' : 'text-neutral-400')}>{error ?? hint}</p>
-      )}
+      {/* a caixa existe sempre: o leitor de tela só avisa o que muda dentro dela. Contador de letras não é aviso */}
+      <div id={`${htmlFor}-ajuda`} aria-live={error === undefined ? undefined : 'polite'}>
+        {(error || hint) && (
+          <p className={cn('mt-1.5 text-xs', error ? 'text-red-600' : 'text-neutral-500')}>{error ?? hint}</p>
+        )}
+      </div>
     </div>
   )
 }

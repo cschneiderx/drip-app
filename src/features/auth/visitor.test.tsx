@@ -121,7 +121,7 @@ afterEach(() => {
 
 test('na página do look: a curtida entra depois do login e aparece no coração e no contador', async () => {
   await visit('/outfit/look1')
-  const heart = await screen.findByRole('button', { name: '4' })
+  const heart = await screen.findByRole('button', { name: 'Curtir, 4 curtidas' })
   expect(heart.getAttribute('aria-pressed')).toBe('false')
 
   await userEvent.click(heart)
@@ -140,7 +140,7 @@ test('no feed: o look curtido sai da pilha depois do login', async () => {
   await screen.findByRole('article', { name: 'Outfit de @ana' })
   expect(screen.getByText('jaqueta jeans')).toBeTruthy()
 
-  await userEvent.click(screen.getByRole('button', { name: 'Curtir (→)' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Curtir' }))
   await screen.findByRole('dialog', { name: 'Entre para curtir este look' })
   expect(screen.getByText('jaqueta jeans')).toBeTruthy() // o card fica no lugar
 
@@ -184,7 +184,7 @@ test('salvar: o look fica salvo depois do login', async () => {
 })
 
 test.each([
-  ['curtir', '/outfit/look1', '4', 'swipe_like'],
+  ['curtir', '/outfit/look1', 'Curtir, 4 curtidas', 'swipe_like'],
   ['salvar', '/outfit/look1', 'Salvar', 'save'],
   ['seguir', '/user/ana', 'Seguir', 'follow'],
 ])('medição: %s pelo convite de login conta uma vez, só depois do login', async (_name, path, button, event) => {
@@ -209,7 +209,7 @@ test('desistir do convite esquece a ação', async () => {
 test('o que o visitante passou continua escondido depois do login', async () => {
   await visit('/feed')
   await screen.findByText('jaqueta jeans')
-  await userEvent.click(screen.getByRole('button', { name: 'Passar (←)' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Passar' }))
   await waitFor(() => expect(screen.queryByText('jaqueta jeans')).toBeNull())
 
   await userEvent.click(screen.getByRole('button', { name: 'Entrar' }))

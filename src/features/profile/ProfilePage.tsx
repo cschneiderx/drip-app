@@ -109,7 +109,7 @@ export default function ProfilePage() {
             {p.bio ? (
               <p className="mt-2 max-w-xs text-sm leading-relaxed whitespace-pre-line text-neutral-600">{p.bio}</p>
             ) : (
-              mine && <p className="mt-2 text-sm text-neutral-400 italic">Sem bio ainda.</p>
+              mine && <p className="mt-2 text-sm text-neutral-500 italic">Sem bio ainda.</p>
             )}
             {viewerUid && (
               <p className="mt-3 text-sm text-neutral-500">
@@ -148,14 +148,14 @@ export default function ProfilePage() {
       <dl className={`mx-5 mb-7 grid gap-2 ${stats.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
         {stats.map(({ label, value }) => (
           <div key={label} className="flex flex-col-reverse items-center gap-1 rounded-2xl bg-neutral-50 py-4">
-            <dt className="text-[10px] font-semibold tracking-widest text-neutral-400 uppercase">{label}</dt>
+            <dt className="text-[10px] font-semibold tracking-widest text-neutral-500 uppercase">{label}</dt>
             <dd className="text-2xl font-bold tracking-tight">{value === undefined ? '–' : formatCount(value)}</dd>
           </div>
         ))}
       </dl>
 
       <section className="px-5">
-        <h3 className="mb-3 flex items-center gap-2 text-xs font-semibold tracking-widest text-neutral-400 uppercase">
+        <h3 className="mb-3 flex items-center gap-2 text-xs font-semibold tracking-widest text-neutral-500 uppercase">
           <Grid3x3 size={14} /> {mine ? 'Meus outfits' : 'Outfits'}
         </h3>
         {isBlocked ? (
@@ -184,8 +184,12 @@ export default function ProfilePage() {
 
       {mine && (
         <footer className="mt-10 flex justify-center gap-4 text-xs text-neutral-500">
-          <Link to="/termos">Termos</Link>
-          <Link to="/privacidade">Privacidade</Link>
+          <Link to="/termos" className="relative after:absolute after:-inset-x-2 after:-inset-y-3">
+            Termos
+          </Link>
+          <Link to="/privacidade" className="relative after:absolute after:-inset-x-2 after:-inset-y-3">
+            Privacidade
+          </Link>
         </footer>
       )}
     </div>

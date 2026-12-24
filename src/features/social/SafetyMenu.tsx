@@ -102,6 +102,7 @@ function Menu({ type, targetId, ownerId, ownerUsername }: SafetyMenuProps) {
                     type="radio"
                     name="reason"
                     checked={reason === r.id}
+                    autoFocus={reason === r.id} // o botão que abriu o formulário saiu da tela
                     onChange={() => setReason(r.id)}
                     className="size-4 accent-neutral-900"
                   />
@@ -109,7 +110,7 @@ function Menu({ type, targetId, ownerId, ownerUsername }: SafetyMenuProps) {
                 </label>
               ))}
             </fieldset>
-            <div className="mt-5 flex gap-2">
+            <div className="mt-5 flex flex-wrap gap-2 *:flex-1">
               <Button variant="secondary" block onClick={close}>
                 Cancelar
               </Button>

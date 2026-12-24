@@ -78,12 +78,12 @@ test('tirar: some da lista e do banco', async () => {
   save('look2', 2)
   await visit('/saved')
   await waitFor(() => expect(looks()).toEqual(['vestido preto', 'jaqueta jeans']))
-  await userEvent.click(screen.getAllByRole('button', { name: 'Remover dos salvos' })[0]!)
+  await userEvent.click(screen.getAllByRole('button', { name: /^Remover dos salvos: / })[0]!)
   await screen.findByText('Removido dos salvos')
   expect(looks()).toEqual(['jaqueta jeans'])
   expect(server.docs.has('users/bia/saves/look2')).toBe(false)
 
-  await userEvent.click(screen.getByRole('button', { name: 'Remover dos salvos' }))
+  await userEvent.click(screen.getByRole('button', { name: /^Remover dos salvos: / }))
   await screen.findByText('Nada salvo ainda')
 })
 
@@ -94,7 +94,7 @@ test('tirar que falha: avisa e o look volta para o mesmo lugar', async () => {
   server.beforeWrite = () => new Promise<void>((_, reject) => (fail = () => reject(new FirebaseError('unavailable', 'offline'))))
   await visit('/saved')
   await waitFor(() => expect(looks()).toHaveLength(2))
-  await userEvent.click(screen.getAllByRole('button', { name: 'Remover dos salvos' })[0]!)
+  await userEvent.click(screen.getAllByRole('button', { name: /^Remover dos salvos: / })[0]!)
   await waitFor(() => expect(looks()).toEqual(['jaqueta jeans'])) // some na hora…
 
   await act(async () => fail())

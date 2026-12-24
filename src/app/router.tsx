@@ -1,3 +1,4 @@
+import { MotionConfig } from 'motion/react'
 import { createBrowserRouter, Navigate, Outlet, type RouteObject } from 'react-router'
 import { AppLayout } from '../components/AppLayout'
 import { RouteError } from '../components/RouteError'
@@ -15,11 +16,14 @@ const lazyPage = (load: () => Promise<{ default: React.ComponentType }>) => asyn
 
 function Root() {
   return (
-    <LoginPromptProvider>
-      <Outlet />
-      <ConsentBanner />
-      <Toaster />
-    </LoginPromptProvider>
+    <MotionConfig reducedMotion="user">
+      <LoginPromptProvider>
+        {/* antes das telas: cobre o topo, então é a primeira parada do Tab */}
+        <ConsentBanner />
+        <Outlet />
+        <Toaster />
+      </LoginPromptProvider>
+    </MotionConfig>
   )
 }
 

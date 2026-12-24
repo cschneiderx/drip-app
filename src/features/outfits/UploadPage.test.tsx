@@ -72,7 +72,7 @@ test('foto que o navegador não lê: diz qual é, nada é gravado, e dá para ti
   expect(outfits()).toHaveLength(0)
   expect(thumbs()).toHaveLength(2)
 
-  await person.click(screen.getAllByRole('button', { name: 'Remover foto' })[1]!)
+  await person.click(screen.getByRole('button', { name: 'Remover foto 2' }))
   await person.click(publish())
   await screen.findByText('Outfit publicado!')
   expect(outfits()).toHaveLength(1)
@@ -109,7 +109,7 @@ test('envio que falha: avisa, mantém tudo na tela e a nova tentativa funciona',
 test('sucesso: abre o look publicado, com a capa escolhida em primeiro', async () => {
   await person.upload(input(), [photo('frente.jpg'), photo('costas.jpg'), photo('detalhe.jpg')])
   await person.type(screen.getByLabelText('Descrição'), 'look novo')
-  await person.click(screen.getAllByRole('button', { name: 'Usar como capa' })[1]!) // detalhe
+  await person.click(screen.getByRole('button', { name: 'Usar como capa a foto 3' })) // detalhe
   await person.click(publish())
 
   await screen.findByRole('heading', { name: '@bia' })
@@ -132,7 +132,7 @@ test('sem internet: avisa em vez de girar para sempre, e as fotos e o texto cont
   vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
   await person.click(publish())
   await screen.findByText('Serviço indisponível. Verifique sua conexão.')
-  await waitFor(() => expect(publish().disabled).toBe(false))
+  await waitFor(() => expect(publish().getAttribute('aria-disabled')).toBeNull())
   expect(thumbs()).toHaveLength(1)
   expect(screen.getByRole<HTMLTextAreaElement>('textbox').value).toBe('meu look')
   expect(outfits()).toHaveLength(0)

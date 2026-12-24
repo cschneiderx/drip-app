@@ -1,11 +1,12 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { useReducedMotion } from 'motion/react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Bookmark, ChevronLeft, ChevronRight, Heart, SearchX, Share2, Trash2 } from 'lucide-react'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Photo } from '../../components/Photo'
 import { buttonStyles, EmptyState, ErrorState, IconButton, PageHeader, Skeleton, UserChip } from '../../components/ui'
 import { cn } from '../../lib/cn'
-import { formatCount, timeAgo } from '../../lib/format'
+import { formatCount, plural, timeAgo } from '../../lib/format'
 import { reloadIfMissing } from '../../lib/queryClient'
 import { qk } from '../../lib/queryKeys'
 import { shareLink } from '../../lib/share'
@@ -67,17 +68,18 @@ function OutfitDetail({ outfit }: { outfit: Outfit }) {
     <article>
       <Carousel images={outfit.images} alt={outfit.description} />
 
-      <div className="flex items-center gap-2 px-4 pt-4">
+      <div className="flex flex-wrap items-center gap-2 px-4 pt-4">
         <button
           type="button"
           onClick={() => {
             if (!uid) prompt({ title: 'Entre para curtir este look', like: outfit })
             else if (!reloadIfMissing(qk.likes(uid))) toggleLike.mutate({ outfit, liked: !liked })
           }}
+          aria-label={`Curtir, ${plural(outfit.likes, 'curtida')}`}
           aria-pressed={liked}
           disabled={mine || (!!uid && likes.isPending)}
           className={cn(
-            'flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition active:scale-95 disabled:opacity-60',
+            'relative flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition after:absolute after:-inset-1 active:scale-95 disabled:opacity-60',
             liked ? 'border-like bg-like text-white' : 'border-neutral-200',
           )}
         >
@@ -115,7 +117,7 @@ function OutfitDetail({ outfit }: { outfit: Outfit }) {
       <div className="space-y-3 px-4 pt-4">
         <div className="flex items-center justify-between gap-3">
           <UserChip uid={outfit.uploaderId} username={outfit.uploaderUsername} photoURL={outfit.uploaderPhotoURL} />
-          {outfit.createdAt > 0 && <time className="text-xs text-neutral-400">{timeAgo(outfit.createdAt)}</time>}
+          {outfit.createdAt > 0 && <time className="shrink-0 text-xs text-neutral-500">{timeAgo(outfit.createdAt)}</time>}
         </div>
         {outfit.description && <p className="font-display text-lg leading-snug italic">{outfit.description}</p>}
         {outfit.tags.length > 0 && (
@@ -125,7 +127,7 @@ function OutfitDetail({ outfit }: { outfit: Outfit }) {
                 key={tag}
                 type="button"
                 onClick={() => navigate(`/feed?estilo=${encodeURIComponent(tag)}`)}
-                className="rounded-full border border-neutral-200 px-2.5 py-1 text-[11px] font-semibold tracking-wider text-neutral-500 uppercase"
+                className="rounded-full border border-neutral-200 px-2.5 py-1 text-[0.6875rem] font-semibold tracking-wider text-neutral-500 uppercase"
               >
                 {tag}
               </button>
@@ -157,13 +159,22 @@ function OutfitDetail({ outfit }: { outfit: Outfit }) {
 
 function Carousel({ images, alt }: { images: string[]; alt: string }) {
   const [index, setIndex] = useState(0)
-  const scrollTo = (i: number, el: HTMLElement | null) => {
-    el?.scrollTo({ left: i * el.clientWidth, behavior: 'smooth' })
+  const scroller = useRef<HTMLDivElement>(null)
+  const reduceMotion = useReducedMotion()
+  const many = images.length > 1
+  const scrollTo = (i: number) => {
+    const el = scroller.current
+    if (!el) return
+    el.scrollTo({ left: i * el.clientWidth, behavior: reduceMotion ? 'auto' : 'smooth' })
+    // na primeira e na última foto a seta some: o foco fica nas fotos, que rolam com ← →
+    if (i === 0 || i === images.length - 1) el.focus({ preventScroll: true })
   }
 
   return (
-    <div className="relative mx-4 mt-4 overflow-hidden rounded-3xl bg-neutral-900">
+    <div className="relative mx-4 mt-4 overflow-hidden rounded-3xl bg-neutral-900 outline-offset-2 outline-neutral-900 has-[[role=group]:focus-visible]:outline-2">
       <div
+        ref={scroller}
+        {...(many && { role: 'group', 'aria-label': 'Fotos do look', tabIndex: 0 })}
         className="scrollbar-none flex aspect-[3/4] snap-x snap-mandatory overflow-x-auto"
         onScroll={(e) => setIndex(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
       >
@@ -177,8 +188,11 @@ function Carousel({ images, alt }: { images: string[]; alt: string }) {
           />
         ))}
       </div>
-      {images.length > 1 && (
+      {many && (
         <>
+          <p aria-live="polite" className="sr-only">
+            Foto {index + 1} de {images.length}
+          </p>
           <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center gap-1.5">
             {images.map((_, i) => (
               <span
@@ -187,8 +201,8 @@ function Carousel({ images, alt }: { images: string[]; alt: string }) {
               />
             ))}
           </div>
-          <NavArrow side="left" hidden={index === 0} onClick={(el) => scrollTo(index - 1, el)} />
-          <NavArrow side="right" hidden={index === images.length - 1} onClick={(el) => scrollTo(index + 1, el)} />
+          <NavArrow side="left" hidden={index === 0} onClick={() => scrollTo(index - 1)} />
+          <NavArrow side="right" hidden={index === images.length - 1} onClick={() => scrollTo(index + 1)} />
         </>
       )}
     </div>
@@ -202,7 +216,7 @@ function NavArrow({
 }: {
   side: 'left' | 'right'
   hidden: boolean
-  onClick: (scroller: HTMLElement | null) => void
+  onClick: () => void
 }) {
   if (hidden) return null
   const Icon = side === 'left' ? ChevronLeft : ChevronRight
@@ -210,9 +224,9 @@ function NavArrow({
     <button
       type="button"
       aria-label={side === 'left' ? 'Foto anterior' : 'Próxima foto'}
-      onClick={(e) => onClick(e.currentTarget.parentElement?.firstElementChild as HTMLElement | null)}
+      onClick={onClick}
       className={cn(
-        'absolute top-1/2 flex size-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-sm',
+        'focus-photo absolute top-1/2 flex size-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-sm after:absolute after:-inset-1',
         side === 'left' ? 'left-3' : 'right-3',
       )}
     >
