@@ -17,7 +17,7 @@ export function ConsentBanner() {
           Saiba mais
         </Link>
       </p>
-      <div className="mt-3 flex gap-2">
+      <div className="mt-3 flex flex-wrap gap-2 *:flex-1">
         <Button variant="secondary" block className="py-2" onClick={() => setConsent('denied')}>
           Recusar
         </Button>

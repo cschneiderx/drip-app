@@ -34,11 +34,16 @@ export function SwipeCard({ outfit, onDecision, onOpen, canDecide, ref }: SwipeC
   const dragged = useRef(false)
   const [photo, setPhoto] = useState(0)
 
+  const backToCenter = useCallback(
+    () => animate(x, 0, reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 500, damping: 32 }),
+    [reduceMotion, x],
+  )
+
   const fly = useCallback(
     async (decision: Decision) => {
       if (leaving.current) return
       if (!canDecide(decision)) {
-        animate(x, 0, { type: 'spring', stiffness: 500, damping: 32 })
+        backToCenter()
         return
       }
       leaving.current = true
@@ -48,7 +53,7 @@ export function SwipeCard({ outfit, onDecision, onOpen, canDecide, ref }: SwipeC
       await Promise.race([animation, new Promise((resolve) => setTimeout(resolve, 400))])
       onDecision(decision)
     },
-    [canDecide, onDecision, reduceMotion, x],
+    [backToCenter, canDecide, onDecision, reduceMotion, x],
   )
 
   useImperativeHandle(ref, () => ({ swipe: fly }), [fly])
@@ -57,7 +62,7 @@ export function SwipeCard({ outfit, onDecision, onOpen, canDecide, ref }: SwipeC
     const power = info.offset.x + info.velocity.x * 0.15
     if (power > THRESHOLD) void fly('like')
     else if (power < -THRESHOLD) void fly('pass')
-    else animate(x, 0, { type: 'spring', stiffness: 500, damping: 32 })
+    else backToCenter()
     // o "click" que segue o fim do drag não deve trocar foto/abrir detalhe
     setTimeout(() => (dragged.current = false), 50)
   }
@@ -84,7 +89,7 @@ export function SwipeCard({ outfit, onDecision, onOpen, canDecide, ref }: SwipeC
       animate={{ scale: 1, y: 0 }}
       transition={{ type: 'spring', stiffness: 380, damping: 30 }}
       aria-label={`Outfit de @${outfit.uploaderUsername}`}
-      className="absolute inset-0 cursor-grab touch-pan-y overflow-hidden rounded-3xl bg-neutral-900 shadow-2xl select-none active:cursor-grabbing"
+      className="absolute inset-0 cursor-grab touch-pan-y overflow-hidden rounded-3xl bg-neutral-900 shadow-2xl outline-offset-2 outline-neutral-900 select-none active:cursor-grabbing has-[button:focus-visible]:outline-2"
     >
       <Photo
         key={photo}
@@ -131,19 +136,21 @@ export function SwipeCard({ outfit, onDecision, onOpen, canDecide, ref }: SwipeC
       )}
 
       <motion.span
+        aria-hidden
         style={{ opacity: likeOpacity }}
         className="font-display pointer-events-none absolute top-12 left-6 z-20 -rotate-12 rounded-lg border-4 border-like px-3 py-1 text-3xl font-bold text-like"
       >
         GOSTEI
       </motion.span>
       <motion.span
+        aria-hidden
         style={{ opacity: passOpacity }}
         className="font-display pointer-events-none absolute top-12 right-6 z-20 rotate-12 rounded-lg border-4 border-pass px-3 py-1 text-3xl font-bold text-pass"
       >
         PASSAR
       </motion.span>
 
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-64 bg-linear-to-t from-black/90 via-black/40 to-transparent" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-64 bg-linear-to-t from-black/90 via-black/46 to-transparent" />
 
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 p-5">
         {outfit.tags.length > 0 && (
@@ -151,7 +158,7 @@ export function SwipeCard({ outfit, onDecision, onOpen, canDecide, ref }: SwipeC
             {outfit.tags.map((tag) => (
               <span
                 key={tag}
-                className="rounded-full border border-white/40 px-2.5 py-0.5 text-[10px] font-semibold tracking-widest text-white/85 uppercase"
+                className="rounded-full border border-white/40 bg-black/30 px-2.5 py-0.5 text-[0.625rem] font-semibold tracking-widest text-white/85 uppercase"
               >
                 {tag}
               </span>
@@ -174,6 +181,7 @@ export function SwipeCard({ outfit, onDecision, onOpen, canDecide, ref }: SwipeC
           <span className="flex items-center gap-1 text-xs text-white/70">
             <Heart size={12} className="fill-white/70" />
             {formatCount(outfit.likes)}
+            <span className="sr-only"> curtidas</span>
           </span>
         </div>
       </div>

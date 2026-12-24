@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { LogIn } from 'lucide-react'
-import { Button, EmptyState, Splash } from '../../components/ui'
+import { Button, EmptyState, Splash, usePageTitle } from '../../components/ui'
 import { errorMessage } from '../../lib/errors'
 import { FinishDeletion } from '../account/FinishDeletion'
 import { useLoginPrompt } from './LoginPrompt'
@@ -14,8 +14,8 @@ export function SessionGate({ children }: { children: ReactNode }) {
   if (state.status === 'deleting') return <FinishDeletion user={state.user} />
   if (state.status === 'error') {
     return (
-      <div className="flex h-dvh flex-col items-center justify-center gap-3 bg-white px-8 text-center">
-        <p className="font-display text-2xl italic">Não foi possível carregar seu perfil</p>
+      <main className="flex h-dvh flex-col items-center justify-center gap-3 bg-white px-8 text-center">
+        <h1 className="font-display text-2xl italic">Não foi possível carregar seu perfil</h1>
         <p className="max-w-xs text-sm text-neutral-500">{errorMessage(state.error)}</p>
         <div className="mt-4 flex gap-2">
           <Button variant="secondary" onClick={() => void signOut()}>
@@ -23,7 +23,7 @@ export function SessionGate({ children }: { children: ReactNode }) {
           </Button>
           <Button onClick={retry}>Tentar de novo</Button>
         </div>
-      </div>
+      </main>
     )
   }
   return children
@@ -38,8 +38,13 @@ interface RequireAuthProps {
 /** Telas pessoais: visitante vê o convite em vez de ser expulso da página. */
 export function RequireAuth({ title, description, children }: RequireAuthProps) {
   const { state } = useAuth()
-  const prompt = useLoginPrompt()
   if (state.status === 'ready') return children
+  return <Invite title={title} description={description} />
+}
+
+function Invite({ title, description }: Omit<RequireAuthProps, 'children'>) {
+  const prompt = useLoginPrompt()
+  usePageTitle(title)
   return (
     <EmptyState
       icon={LogIn}

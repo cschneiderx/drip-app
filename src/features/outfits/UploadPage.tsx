@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router'
 import { ImagePlus, Send, Star, X } from 'lucide-react'
 import { Button, PageHeader } from '../../components/ui'
 import { cn } from '../../lib/cn'
+import { focusNeighbor } from '../../lib/focus'
 import { toast } from '../../lib/toast'
 import { MAX_DESCRIPTION, MAX_IMAGES, MAX_TAGS, OUTFIT_TAGS, type OutfitTag } from '../../types'
 import { useCreateOutfit } from './hooks'
@@ -119,24 +120,27 @@ export default function UploadPage() {
                 <div key={p.url} className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-neutral-100">
                   <img src={p.url} alt={`Foto ${i + 1}`} className="size-full object-cover" />
                   {i === 0 ? (
-                    <span className="absolute bottom-1.5 left-1.5 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-semibold text-white">
+                    <span className="absolute bottom-1.5 left-1.5 rounded-full bg-black/60 px-2 py-0.5 text-[0.625rem] font-semibold text-white">
                       capa
                     </span>
                   ) : (
                     <button
                       type="button"
                       onClick={() => makeCover(i)}
-                      aria-label="Usar como capa"
-                      className="absolute bottom-1.5 left-1.5 flex size-7 items-center justify-center rounded-full bg-black/60"
+                      aria-label={`Usar como capa a foto ${i + 1}`}
+                      className="focus-photo absolute bottom-1.5 left-1.5 flex size-7 items-center justify-center rounded-full bg-black/60 after:absolute after:-inset-1.5"
                     >
                       <Star size={12} className="text-white" />
                     </button>
                   )}
                   <button
                     type="button"
-                    onClick={() => remove(i)}
-                    aria-label="Remover foto"
-                    className="absolute top-1.5 right-1.5 flex size-7 items-center justify-center rounded-full bg-black/60"
+                    onClick={(e) => {
+                      focusNeighbor(e.currentTarget)
+                      remove(i)
+                    }}
+                    aria-label={`Remover foto ${i + 1}`}
+                    className="focus-photo absolute top-1.5 right-1.5 flex size-7 items-center justify-center rounded-full bg-black/60 after:absolute after:-inset-1.5"
                   >
                     <X size={13} className="text-white" />
                   </button>
@@ -147,7 +151,7 @@ export default function UploadPage() {
                 <button
                   type="button"
                   onClick={() => inputRef.current?.click()}
-                  className="flex aspect-[3/4] flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-neutral-200 text-neutral-400 transition hover:border-neutral-400"
+                  className="flex aspect-[3/4] flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-neutral-200 text-neutral-500 transition hover:border-neutral-400"
                 >
                   <ImagePlus size={24} />
                   <span className="text-xs font-medium">Adicionar</span>
@@ -178,18 +182,18 @@ export default function UploadPage() {
               placeholder="Conte sobre esse look… peças, marcas, ocasião"
               maxLength={MAX_DESCRIPTION}
               rows={3}
-              className="w-full resize-none rounded-2xl bg-neutral-50 px-4 py-3 text-sm text-neutral-800 placeholder:text-neutral-400 focus:ring-2 focus:ring-neutral-900/10 focus:outline-none"
+              className="w-full resize-none rounded-2xl bg-neutral-50 px-4 py-3 text-sm text-neutral-800 placeholder:text-neutral-500 focus:ring-2 focus:ring-neutral-900/50 focus:outline-none"
             />
-            <p className="mt-1 text-right text-xs text-neutral-400">
+            <p className="mt-1 text-right text-xs text-neutral-500">
               {description.length}/{MAX_DESCRIPTION}
             </p>
           </section>
 
           <section>
-            <SectionLabel>
+            <SectionLabel id="estilo">
               Estilo (até {MAX_TAGS})
             </SectionLabel>
-            <div className="flex flex-wrap gap-2">
+            <div role="group" aria-labelledby="estilo" className="flex flex-wrap gap-2">
               {OUTFIT_TAGS.map((tag) => {
                 const on = tags.includes(tag)
                 return (
@@ -199,7 +203,7 @@ export default function UploadPage() {
                     aria-pressed={on}
                     onClick={() => toggleTag(tag)}
                     className={cn(
-                      'rounded-full border px-3 py-1.5 text-xs font-semibold transition',
+                      'relative rounded-full border px-3 py-1.5 text-xs font-semibold transition after:absolute after:-inset-1',
                       on
                         ? 'border-neutral-900 bg-neutral-900 text-white'
                         : 'border-neutral-200 bg-white text-neutral-500 hover:border-neutral-400',
@@ -231,6 +235,6 @@ export default function UploadPage() {
   )
 }
 
-function SectionLabel({ children }: { children: React.ReactNode }) {
-  return <p className="mb-3 text-xs font-semibold tracking-widest text-neutral-400 uppercase">{children}</p>
+function SectionLabel({ id, children }: { id?: string; children: React.ReactNode }) {
+  return <p id={id} className="mb-3 text-xs font-semibold tracking-widest text-neutral-500 uppercase">{children}</p>
 }

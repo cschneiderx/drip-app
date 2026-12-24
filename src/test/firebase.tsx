@@ -163,7 +163,9 @@ export function resetServer() {
     this.open = true
   }
   HTMLDialogElement.prototype.close = function () {
+    if (!this.open) return
     this.open = false
+    setTimeout(() => this.dispatchEvent(new Event('close'))) // como no navegador, o aviso vem depois
   }
   server.docs = new Map<string, Data>([
     ['users/bia', { ...bia }],

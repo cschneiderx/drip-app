@@ -29,7 +29,7 @@
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-neutral-900;
   }
-  button:not(:disabled),
+  button:not(:disabled, [aria-disabled='true']),
   [role='button']:not(:disabled) {
     cursor: pointer;
   }
@@ -39,6 +39,14 @@
   scrollbar-width: none;
   &::-webkit-scrollbar {
     display: none;
+  }
+}
+
+/* Foco de botão sobre foto: anel escuro e branco, para aparecer em foto clara e em foto escura. */
+@utility focus-photo {
+  &:focus-visible {
+    outline-color: white;
+    box-shadow: 0 0 0 4px var(--color-neutral-900);
   }
 }
 

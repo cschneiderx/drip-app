@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import { Bookmark, X } from 'lucide-react'
 import { buttonStyles, EmptyState, ErrorState, PageHeader, Skeleton } from '../../components/ui'
 import { Photo } from '../../components/Photo'
+import { focusNeighbor } from '../../lib/focus'
 import { plural } from '../../lib/format'
 import { toast } from '../../lib/toast'
 import { useSavedOutfits, useToggleSave } from '../outfits/hooks'
@@ -16,7 +17,7 @@ export default function SavedPage() {
     <div className="min-h-full pb-8">
       <PageHeader
         title="Salvos"
-        right={saved.data && <span className="text-sm text-neutral-400">{plural(saved.data.length, 'look')}</span>}
+        right={saved.data && <span className="text-sm text-neutral-500">{plural(saved.data.length, 'look')}</span>}
       />
 
       {saved.isPending ? (
@@ -43,7 +44,7 @@ export default function SavedPage() {
           {saved.data.map((outfit, i) => (
             <li
               key={outfit.id}
-              className="relative mb-2 break-inside-avoid overflow-hidden rounded-2xl bg-neutral-200"
+              className="relative mb-2 break-inside-avoid overflow-hidden rounded-2xl bg-neutral-200 outline-offset-2 outline-neutral-900 has-[a:focus-visible]:outline-2"
               style={{ aspectRatio: RATIOS[i % 3] }}
             >
               <Link to={`/outfit/${outfit.id}`} className="block size-full">
@@ -54,20 +55,18 @@ export default function SavedPage() {
                   decoding="async"
                   className="size-full object-cover"
                 />
-                <span className="absolute inset-x-0 bottom-0 truncate bg-linear-to-t from-black/70 to-transparent p-2.5 pt-6 text-[11px] font-semibold text-white">
+                <span className="absolute inset-x-0 bottom-0 truncate bg-linear-to-t from-black/70 to-transparent p-2.5 pt-6 text-[0.6875rem] font-semibold text-white">
                   @{outfit.uploaderUsername}
                 </span>
               </Link>
               <button
                 type="button"
-                aria-label="Remover dos salvos"
-                onClick={() =>
-                  toggleSave.mutate(
-                    { outfit, saved: false },
-                    { onSuccess: () => toast.success('Removido dos salvos') },
-                  )
-                }
-                className="absolute top-2 right-2 flex size-8 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm transition active:scale-90"
+                aria-label={`Remover dos salvos: ${outfit.description || `look de @${outfit.uploaderUsername}`}`}
+                onClick={(e) => {
+                  focusNeighbor(e.currentTarget)
+                  toggleSave.mutate({ outfit, saved: false }, { onSuccess: () => toast.success('Removido dos salvos') })
+                }}
+                className="focus-photo absolute top-2 right-2 flex size-8 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm transition after:absolute after:-inset-1.5 active:scale-90"
               >
                 <X size={14} />
               </button>

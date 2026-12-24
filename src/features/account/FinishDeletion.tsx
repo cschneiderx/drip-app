@@ -8,8 +8,8 @@ export function FinishDeletion({ user }: { user: User }) {
   const { signOut } = useAuth()
   const remove = useDeleteAccount(user)
   return (
-    <div className="flex h-dvh flex-col items-center justify-center gap-3 bg-white px-8 text-center">
-      <p className="font-display text-2xl italic">Falta terminar a exclusão da sua conta</p>
+    <main className="flex h-dvh flex-col items-center justify-center gap-3 bg-white px-8 text-center">
+      <h1 className="font-display text-2xl italic">Falta terminar a exclusão da sua conta</h1>
       <p className="max-w-xs text-sm text-neutral-500">
         Parte dos seus dados já foi apagada. O Google vai pedir para você confirmar o login.
       </p>
@@ -21,6 +21,6 @@ export function FinishDeletion({ user }: { user: User }) {
           Terminar exclusão
         </Button>
       </div>
-    </div>
+    </main>
   )
 }

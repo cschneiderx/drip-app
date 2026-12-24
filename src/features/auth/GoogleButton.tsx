@@ -26,9 +26,9 @@ export function GoogleButton() {
   return (
     <button
       type="button"
-      onClick={() => void handle()}
-      disabled={pending}
-      className="flex w-full items-center justify-center gap-3 rounded-2xl border border-neutral-200 bg-white py-4 text-sm font-semibold text-neutral-900 transition hover:bg-neutral-50 active:scale-[0.97] disabled:opacity-70"
+      onClick={() => !pending && void handle()}
+      aria-disabled={pending || undefined}
+      className="flex w-full items-center justify-center gap-3 rounded-2xl border border-neutral-200 bg-white py-4 text-sm font-semibold text-neutral-900 transition hover:bg-neutral-50 active:scale-[0.97] aria-disabled:opacity-70"
     >
       {pending ? <Loader2 size={18} className="animate-spin" /> : <GoogleIcon />}
       Continuar com Google
