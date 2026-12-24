@@ -70,6 +70,7 @@ O Claude faz sozinho, nesta ordem:
 - **Fotos:** nada com custo por enquanto, então continuam no Firestore. Consequência: o app segue só para testes com amigos, e os anúncios esperam até as fotos mudarem de lugar.
 - **Lojas (fase 6):** depois; antes, deixar o app supimpa. Vai precisar de Mac para compilar iOS, conta Apple (US$ 99/ano) e Google (US$ 25).
 - **Nome:** em aberto. "DRIP" continua provisório.
+- **Nome de usuário (24/12/2026):** contas novas usam o nome da pessoa, e não mais o começo do e-mail. As contas atuais ficam como estão; quem quiser troca em Editar perfil.
 
 ## Precisa de você
 

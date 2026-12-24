@@ -68,7 +68,9 @@ export async function ensureProfile(user: User): Promise<{ profile: UserProfile;
 
   const profile = await runTransaction(db, async (tx) => {
     const current = (await tx.get(userRef(user.uid))).data()
-    const base = String(current?.username || user.email?.split('@')[0] || user.displayName || '')
+    // Nunca a partir do e-mail: o username é público e entregaria o endereço
+    const name = user.displayName?.includes('@') ? '' : user.displayName
+    const base = String(current?.username || name || '')
 
     let chosen: string | null = null
     let alreadyMine = false

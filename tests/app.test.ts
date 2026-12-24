@@ -139,3 +139,24 @@ test('a campanha de origem é gravada só no cadastro e some com a conta', async
     campaign.current = null
   }
 })
+
+test('username: conta nova usa o nome da pessoa, nunca o e-mail; conta atual não muda', async () => {
+  const google = async (sub: string, name?: string) => {
+    const token = JSON.stringify({ sub, email: `segredo.${sub}@example.com`, email_verified: true, name })
+    return (await signInWithCredential(auth, GoogleAuthProvider.credential(token))).user
+  }
+  const enterAs = async (user: User) => (await profiles.ensureProfile(user)).profile.username
+
+  expect(await enterAs(await google('n1', 'João Côrtes'))).toBe('joao_cortes')
+  expect(await enterAs(await google('n2', 'João Côrtes'))).toMatch(/^joao_cortes_\d{4}$/) // mesmo nome
+  expect(await enterAs(await google('n3'))).toMatch(/^user_/) // sem nome
+  expect(await enterAs(await google('n4', 'segredo.n4@example.com'))).toMatch(/^user_/) // e-mail no lugar do nome
+
+  const old = await google('n5', 'Maria Souza')
+  await admin(async (db) => {
+    const profile = { uid: old.uid, username: 'segredo.n5', displayName: 'Maria Souza', photoURL: null, bio: '', createdAt: 1 }
+    await setDoc(doc(db, 'users', old.uid), profile)
+    await setDoc(doc(db, 'usernames', 'segredo.n5'), { uid: old.uid })
+  })
+  expect(await enterAs(old)).toBe('segredo.n5')
+})
