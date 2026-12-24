@@ -25,6 +25,16 @@ describe('buildDeck', () => {
     expect(deck.map((o) => o.id)).toEqual(['a', 'e'])
   })
 
+  it('esconde os looks de quem foi bloqueado', () => {
+    const deck = buildDeck([outfit('a', 'chata'), outfit('b')], {
+      me: 'me',
+      liked: new Set(),
+      passed: new Set(),
+      blocked: new Set(['chata']),
+    })
+    expect(deck.map((o) => o.id)).toEqual(['b'])
+  })
+
   it('desfazer (tirar do conjunto) devolve o card para o topo', () => {
     const all = [outfit('a'), outfit('b')]
     expect(buildDeck(all, { me: 'me', liked: new Set(['a']), passed: new Set() })[0]?.id).toBe('b')

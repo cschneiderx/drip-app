@@ -10,6 +10,12 @@ vi.mock('firebase/auth', async (original) => ({
   reauthenticateWithPopup: async () => undefined, // sem navegador, não há popup
 }))
 
+const campaign = vi.hoisted(() => ({ current: null as import('../src/lib/utm').Acquisition | null }))
+vi.mock('../src/lib/analytics', async (original) => ({
+  ...(await original<typeof import('../src/lib/analytics')>()),
+  readAcquisition: () => campaign.current,
+}))
+
 const { auth, db } = await import('../src/lib/firebase')
 const outfits = await import('../src/features/outfits/api')
 const profiles = await import('../src/features/profile/api')
@@ -109,4 +115,27 @@ test('cadastro antigo só com curtidas e salvos (sem createdAt) consegue entrar'
   await expect(setDoc(doc(db, 'users', user.uid), { ...profile, createdAt: 1 })).rejects.toMatchObject({ code: 'permission-denied' })
   // entrar de novo já encontra o perfil pronto
   expect(await profiles.ensureProfile(user)).toEqual({ profile, created: false })
+})
+
+test('a campanha de origem é gravada só no cadastro e some com a conta', async () => {
+  const saved = async (uid: string) => {
+    let data: unknown
+    await admin(async (db) => void (data = (await getDoc(doc(db, 'users', uid, 'private', 'acquisition'))).data()))
+    return data
+  }
+  campaign.current = { source: 'tiktok', medium: null, campaign: 'verao', content: null }
+  try {
+    const user = await login('clara')
+    const { profile } = await profiles.ensureProfile(user)
+    expect(await saved(user.uid)).toMatchObject({ source: 'tiktok', campaign: 'verao' })
+
+    campaign.current = { source: 'instagram', medium: null, campaign: 'inverno', content: null }
+    await profiles.ensureProfile(user) // voltou por outro anúncio
+    expect(await saved(user.uid)).toMatchObject({ source: 'tiktok' })
+
+    await deleteAccount(user, profile)
+    expect(await saved(user.uid)).toBeUndefined()
+  } finally {
+    campaign.current = null
+  }
 })

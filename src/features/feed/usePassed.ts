@@ -1,9 +1,19 @@
 import { useCallback, useState } from 'react'
 import { readList, writeList } from '../../lib/localList'
 
-/** Outfits que o usuário passou (lembrados neste dispositivo). */
+const keyOf = (uid: string) => `drip:passed:${uid || 'visitante'}`
+
+/** No login, o que a pessoa passou como visitante vai para a conta dela. */
+export function adoptGuestPassed(uid: string) {
+  const guest = readList(keyOf(''))
+  if (guest.length === 0) return
+  writeList(keyOf(uid), [...new Set([...readList(keyOf(uid)), ...guest])])
+  writeList(keyOf(''), [])
+}
+
+/** Outfits que a pessoa passou (lembrados neste dispositivo); `uid` vazio = visitante. */
 export function usePassed(uid: string) {
-  const key = `drip:passed:${uid}`
+  const key = keyOf(uid)
   const [ids, setIds] = useState(() => new Set(readList(key)))
 
   const update = useCallback(

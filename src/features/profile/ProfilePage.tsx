@@ -1,9 +1,10 @@
 import { useMemo } from 'react'
 import { Link, useParams } from 'react-router'
-import { Ban, Grid3x3, LogOut, Pencil, UserCheck, UserPlus, UserX } from 'lucide-react'
+import { Ban, Grid3x3, LogOut, Pencil, Share2, UserCheck, UserPlus, UserX } from 'lucide-react'
 import { OutfitGrid, OutfitGridSkeleton } from '../../components/OutfitGrid'
 import { Avatar, Button, buttonStyles, EmptyState, ErrorState, IconButton, PageHeader, Skeleton } from '../../components/ui'
 import { formatCount } from '../../lib/format'
+import { shareLink } from '../../lib/share'
 import { useLoginPrompt } from '../auth/LoginPrompt'
 import { useAuth, useViewer } from '../auth/session'
 import { useSavedIds, useUserOutfits } from '../outfits/hooks'
@@ -37,11 +38,21 @@ export default function ProfilePage() {
       back={!!paramUid}
       title={paramUid ? (profile.data ? `@${profile.data.username}` : 'Perfil') : 'Perfil'}
       right={
-        mine && !paramUid ? (
-          <IconButton label="Sair" icon={LogOut} onClick={() => void signOut()} className="text-neutral-500" />
-        ) : !mine && profile.data ? (
-          <SafetyMenu type="user" targetId={uid} ownerId={uid} ownerUsername={profile.data.username} />
-        ) : undefined
+        <div className="flex gap-2">
+          {profile.data && (
+            <IconButton
+              label="Compartilhar perfil"
+              icon={Share2}
+              onClick={() => void shareLink(`/user/${uid}`, `@${profile.data?.username}`)}
+            />
+          )}
+          {!mine && profile.data && (
+            <SafetyMenu type="user" targetId={uid} ownerId={uid} ownerUsername={profile.data.username} />
+          )}
+          {mine && !paramUid && (
+            <IconButton label="Sair" icon={LogOut} onClick={() => void signOut()} className="text-neutral-500" />
+          )}
+        </div>
       }
     />
   )
@@ -104,7 +115,7 @@ export default function ProfilePage() {
                 icon={follows ? UserCheck : UserPlus}
                 loading={toggleFollow.isPending || (!!viewerUid && following.isPending)}
                 onClick={() =>
-                  viewerUid ? toggleFollow.mutate(!follows) : prompt({ title: `Entre para seguir @${p.username}` })
+                  viewerUid ? toggleFollow.mutate(!follows) : prompt({ title: `Entre para seguir @${p.username}`, follow: uid })
                 }
               >
                 {follows ? 'Seguindo' : 'Seguir'}

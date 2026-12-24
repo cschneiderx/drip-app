@@ -5,6 +5,7 @@ import { track } from '../../lib/analytics'
 import { auth, googleProvider } from '../../lib/firebase'
 import { errorCode } from '../../lib/errors'
 import { qk } from '../../lib/queryKeys'
+import { adoptGuestPassed } from '../feed/usePassed'
 import { ensureProfile, getProfile } from '../profile/api'
 import type { UserProfile } from '../../types'
 
@@ -42,6 +43,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const { profile, created } = await ensureProfile(user)
         if (token !== current) return
         if (created) track('sign_up')
+        adoptGuestPassed(user.uid)
         queryClient.setQueryData(qk.profile(user.uid), profile)
         setState({ status: 'ready', user, profile })
       } catch (error) {

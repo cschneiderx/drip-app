@@ -71,6 +71,20 @@ describe('perfil', () => {
   }
   test('cria o próprio com username livre', () => assertSucceeds(create('duda', 'duda')))
   test('não rouba username', () => assertFails(create('duda', 'ana')))
+  test('não aceita campo extra, como e-mail', async () => {
+    await assertFails(updateDoc(doc(as('ana'), 'users', 'ana'), { email: 'ana@example.com' }))
+    await assertSucceeds(updateDoc(doc(as('ana'), 'users', 'ana'), { bio: 'oi' }))
+  })
+  test('trocar o username libera o antigo para outra pessoa', async () => {
+    const db = as('ana')
+    const batch = writeBatch(db)
+    batch.set(doc(db, 'usernames', 'aninha'), { uid: 'ana' })
+    batch.delete(doc(db, 'usernames', 'ana'))
+    batch.update(doc(db, 'users', 'ana'), { username: 'aninha' })
+    await assertSucceeds(batch.commit())
+    await assertFails(create('duda', 'aninha'))
+    await assertSucceeds(create('duda', 'ana'))
+  })
   test('não edita o de outra pessoa', () => assertFails(updateDoc(doc(as('bia'), 'users', 'ana'), { bio: 'oi' })))
   test('apaga o próprio e libera o username, mas não o dos outros', async () => {
     const remove = (db: Firestore, uid: string) => {
@@ -99,6 +113,17 @@ describe('postar', () => {
     assertFails(post('bia', { ...outfit('bia', NEW_POST), images: ['https://example.com/x.jpg'] })))
   test('com foto grande demais', () =>
     assertFails(post('bia', outfit('bia', NEW_POST), photo('bia', NEW_POST, 401 * 1024))))
+  test('até 4 fotos', async () => {
+    const images = (n: number) => Array.from({ length: n }, (_, i) => `fs:${NEW_POST}_${i % 4}`)
+    await assertFails(post('bia', { ...outfit('bia', NEW_POST), images: images(5) }))
+    await assertFails(post('bia', { ...outfit('bia', NEW_POST), images: [] }))
+    await assertSucceeds(post('bia', { ...outfit('bia', NEW_POST), images: images(4) }))
+  })
+  test('só a dona edita a descrição, e não mexe nas curtidas', async () => {
+    await assertFails(updateDoc(doc(as('bia'), 'outfits', POST), { description: 'troquei' }))
+    await assertFails(updateDoc(doc(as('ana'), 'outfits', POST), { description: 'nova', likes: 50 }))
+    await assertSucceeds(updateDoc(doc(as('ana'), 'outfits', POST), { description: 'nova' }))
+  })
   test('foto solta, sem post', () =>
     assertFails(setDoc(doc(as('bia'), 'photos', `${NEW_POST}_0`), photo('bia', NEW_POST))))
   test('só a dona apaga', async () => {
@@ -131,6 +156,15 @@ describe('curtir', () => {
   test('não infla o contador', async () => {
     await assertFails(like('bia', true, 50))
     await assertFails(updateDoc(doc(as('bia'), 'outfits', POST), { likes: 1 }))
+  })
+  test('curtida antiga só vale se estava na lista antiga da pessoa', async () => {
+    const legacy = (uid: string, id: string) =>
+      setDoc(doc(as(uid), 'users', uid, 'likes', id), { createdAt: now, legacy: true })
+    await env.withSecurityRulesDisabled((ctx) =>
+      updateDoc(doc(ctx.firestore() as unknown as Firestore, 'users', 'antigo'), { likedOutfits: [POST] }))
+    await assertFails(legacy('bia', POST))
+    await assertFails(legacy('antigo', NEW_POST))
+    await assertSucceeds(legacy('antigo', POST))
   })
   test('não forja aviso sem curtir nem em nome de outra pessoa', async () => {
     const at = (id: string) => doc(as('bia'), 'users', 'ana', 'notifications', id)
@@ -193,5 +227,32 @@ describe('seguir, bloquear e denunciar', () => {
     await assertFails(setDoc(ref, report))
     await assertFails(getDoc(doc(as('ana'), 'reports', `bia_${POST}`)))
     await assertFails(getDocs(collection(as('bia'), 'reports')))
+  })
+})
+
+describe('dados privados', () => {
+  test('salvos: só a dona lê, grava e apaga', async () => {
+    const path = ['users', 'ana', 'saves', POST] as const
+    await assertSucceeds(setDoc(doc(as('ana'), ...path), { createdAt: now }))
+    for (const other of [as('bia'), guest()]) {
+      await assertFails(getDoc(doc(other, ...path)))
+      await assertFails(getDocs(collection(other, 'users', 'ana', 'saves')))
+      await assertFails(deleteDoc(doc(other, ...path)))
+      await assertFails(setDoc(doc(other, 'users', 'ana', 'saves', NEW_POST), { createdAt: now }))
+    }
+    await assertSucceeds(getDocs(collection(as('ana'), 'users', 'ana', 'saves')))
+    await assertSucceeds(deleteDoc(doc(as('ana'), ...path)))
+  })
+  test('campanha de origem: só a dona, gravada uma vez', async () => {
+    const path = ['users', 'ana', 'private', 'acquisition'] as const
+    const origin = { source: 'tiktok', medium: null, campaign: 'verao', content: null, createdAt: now }
+    await assertFails(setDoc(doc(as('bia'), ...path), origin))
+    await assertFails(setDoc(doc(as('ana'), ...path), { ...origin, email: 'ana@example.com' }))
+    await assertSucceeds(setDoc(doc(as('ana'), ...path), origin))
+    await assertFails(setDoc(doc(as('ana'), ...path), { ...origin, source: 'outra' }))
+    await assertFails(getDoc(doc(as('bia'), ...path)))
+    await assertFails(getDoc(doc(guest(), ...path)))
+    await assertSucceeds(getDoc(doc(as('ana'), ...path)))
+    await assertSucceeds(deleteDoc(doc(as('ana'), ...path)))
   })
 })

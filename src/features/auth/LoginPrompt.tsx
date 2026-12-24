@@ -1,6 +1,6 @@
 import { createContext, use, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQueryClient, type QueryKey } from '@tanstack/react-query'
 import { X } from 'lucide-react'
 import { IconButton } from '../../components/ui'
 import { track } from '../../lib/analytics'
@@ -9,6 +9,7 @@ import { qk } from '../../lib/queryKeys'
 import { toast } from '../../lib/toast'
 import type { Outfit } from '../../types'
 import { fetchLikedIds, setLike, setSaved } from '../outfits/api'
+import { fetchFollowing, setFollow } from '../social/api'
 import { GoogleButton } from './GoogleButton'
 import { useAuth } from './session'
 
@@ -17,6 +18,8 @@ export interface LoginIntent {
   title: string
   like?: Outfit
   save?: Outfit
+  /** uid de quem a pessoa queria seguir */
+  follow?: string
 }
 
 const PromptContext = createContext<((intent: LoginIntent) => void) | null>(null)
@@ -43,18 +46,39 @@ export function LoginPromptProvider({ children }: { children: ReactNode }) {
     dialog.current?.close()
     if (!intent) return
     const { profile } = state
+    // Cancela antes: se a tela ainda estiver na primeira busca, ela traria a lista de antes da ação
+    const refresh = async (queryKey: QueryKey) => {
+      await qc.cancelQueries({ queryKey })
+      await qc.invalidateQueries({ queryKey })
+    }
     const finish = async () => {
       if (intent.like && intent.like.uploaderId !== profile.uid) {
         const liked = await fetchLikedIds(profile.uid)
-        if (!liked.has(intent.like.id)) await setLike(profile, intent.like, true)
-        await qc.invalidateQueries({ queryKey: qk.likes(profile.uid) })
-        await qc.invalidateQueries({ queryKey: qk.outfit(intent.like.id) }) // o contador mudou
+        if (!liked.has(intent.like.id)) {
+          await setLike(profile, intent.like, true)
+          track('swipe_like')
+        }
+        await Promise.all([refresh(qk.likes(profile.uid)), refresh(qk.outfit(intent.like.id))]) // lista e contador
         toast.like('Curtido!')
       }
       if (intent.save) {
         await setSaved(profile.uid, intent.save.id, true)
-        await qc.invalidateQueries({ queryKey: qk.saves(profile.uid) })
+        track('save')
+        await refresh(qk.saves(profile.uid))
         toast.save('Salvo na coleção')
+      }
+      if (intent.follow && intent.follow !== profile.uid) {
+        const following = await fetchFollowing(profile.uid)
+        if (!following.includes(intent.follow)) {
+          await setFollow(profile, intent.follow, true)
+          track('follow')
+        }
+        await Promise.all([
+          refresh(qk.following(profile.uid)),
+          refresh(qk.followCounts(intent.follow)),
+          refresh(qk.followingFeed(profile.uid)),
+        ])
+        toast.success('Seguindo!')
       }
     }
     finish().catch((error: unknown) => toast.error(errorMessage(error)))

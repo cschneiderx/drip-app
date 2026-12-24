@@ -9,37 +9,38 @@ App de descobrir looks no estilo swipe (passar, curtir, salvar, seguir e postar)
 
 ## Feito
 
-Conferido no código em 23/12/2026 (leitura do código e dos testes; as telas não foram clicadas uma a uma). ✅ = tem teste automático; ⚠️ = teste cobre só uma parte; ❌ = existe, mas sem teste. O que falta está em "Próximos passos" (5 a 9).
+Conferido no código em 23/12/2026 (leitura do código e dos testes; as telas não foram clicadas uma a uma). ✅ = tem teste automático; ⚠️ = teste cobre só uma parte; ❌ = existe, mas sem teste. Atualizado em 24/12 depois das tarefas 3 a 9.
 
 **Fase 1: base segura**
-- ⚠️ Regras do Firestore: `firestore.rules`, com testes em `tests/rules.test.ts` (casos faltando: tarefa 8).
+- ✅ Regras do Firestore: `firestore.rules`, com testes em `tests/rules.test.ts`.
 - ✅ Migração das contas antigas: `src/features/profile/api.ts`, testada em `tests/app.test.ts`.
 - Git e site no ar em `ohyeah-8adf6.web.app` (`firebase.json`); o endereço respondeu em 23/12.
 
 **Fase 2: ver antes de logar**
-- ⚠️ Feed, looks e perfis sem login: `src/app/router.tsx` e `src/features/auth/RequireAuth.tsx`. A leitura pública tem teste nas regras; as telas, não.
-- ⚠️ Convite de login que conclui curtir e salvar: `src/features/auth/LoginPrompt.tsx`. Curtir tem teste (`src/features/auth/visitor.test.tsx`); salvar, não (tarefa 9). Seguir **não** é concluído (tarefa 5).
+- ✅ Feed, looks e perfis sem login: `src/app/router.tsx` e `src/features/auth/RequireAuth.tsx`. A leitura pública tem teste nas regras; feed, look e perfil têm teste em `src/features/auth/visitor.test.tsx`.
+- ✅ Convite de login que conclui curtir, salvar e seguir: `src/features/auth/LoginPrompt.tsx`, testado em `src/features/auth/visitor.test.tsx`.
+- ✅ Looks que o visitante passou continuam escondidos depois do login: `src/features/feed/usePassed.ts`.
 - ✅ Aviso para sair do navegador do Instagram/TikTok: `src/lib/inAppBrowser.ts`, testado em `src/lib/growth.test.ts`.
-- ❌ Compartilhar look: `src/features/outfits/OutfitPage.tsx`. Compartilhar perfil não existe (tarefa 6).
+- ⚠️ Compartilhar look e perfil: `src/lib/share.ts`. O perfil tem teste; o botão do look, não.
 - ❌ Prévia de link única para o site todo: `index.html` e `public/og.png`.
 
 **Fase 3: medição**
-- ❌ Aviso de consentimento: `src/components/ConsentBanner.tsx` e `src/lib/analytics.ts`.
-- ❌ Google Analytics (configurado) e pixels da Meta e do TikTok (prontos, desligados até ter os IDs): `src/lib/analytics.ts`.
-- ❌ Os 10 eventos do design, mais `follow`: `src/lib/analytics.ts`. Curtir e salvar concluídos pelo convite de login não são contados (tarefa 5).
-- ⚠️ Campanha de origem (UTM): a leitura do link (`src/lib/utm.ts`) tem teste; a gravação no cadastro (`src/features/profile/api.ts`), não.
+- ✅ Aviso de consentimento: `src/components/ConsentBanner.tsx` e `src/lib/analytics.ts`, testados em `src/lib/analytics.test.tsx`.
+- ✅ Google Analytics (configurado) e pixels da Meta e do TikTok (prontos, desligados até ter os IDs): `src/lib/analytics.ts`.
+- ⚠️ Os 10 eventos do design, mais `follow`: `src/lib/analytics.ts`. Têm teste os que saem do convite de login, o cadastro e o compartilhar. Curtir já logado, na página do look, não é contado.
+- ✅ Campanha de origem (UTM): `src/lib/utm.ts` e a gravação no cadastro em `src/features/profile/api.ts`.
 
 **Fase 4: requisitos de lançamento**
 - ✅ Postar com fotos no Firestore: `src/features/outfits/api.ts` e `src/lib/photos.ts`, testados em `tests/app.test.ts` e `src/lib/photos.test.ts`. ⚠️ Compressão: `src/lib/image.ts` (só o cálculo do tamanho tem teste).
 - ❌ Termos e privacidade: `src/features/legal/LegalPage.tsx`. Falta o e-mail de contato.
 - ✅ Excluir conta: `src/features/account/api.ts`, testado em `tests/app.test.ts`.
-- ✅ Denunciar e bloquear: `src/features/social/api.ts` e `src/features/social/SafetyMenu.tsx`. ⚠️ Esconder bloqueados tem teste nos avisos, mas não no feed (`src/features/feed/deck.ts`).
+- ✅ Denunciar e bloquear: `src/features/social/api.ts` e `src/features/social/SafetyMenu.tsx`. Esconder bloqueados tem teste nos avisos e no feed.
 - Conteúdo inicial: ainda não, ver "Precisa de você".
 
 **Fase 5: trazer de volta**
 - ✅ Avisos dentro do app, agrupados: `src/features/notifications`.
 - ✅ Seguir pessoas, contadores e aba "seguindo": `src/features/social` e `src/features/feed/FeedPage.tsx`. Limite atual: a aba mostra looks só das 30 pessoas seguidas mais recentemente.
-- ❌ Convite para instalar na tela inicial: `src/lib/install.ts`, `src/features/profile/InstallButton.tsx` e ícones em `public/`.
+- ✅ Convite para instalar na tela inicial: `src/lib/install.ts`, `src/features/profile/InstallButton.tsx` (testado) e ícones em `public/`.
 
 Ficou de fora por ter custo: push, prévia por look e a fase 6 (lojas).
 
@@ -55,11 +56,11 @@ O Claude faz sozinho, nesta ordem:
 2. [x] **Conferir o "Feito" no código.** Para cada item das fases 1 a 5 do design (versão grátis), achar onde está no código e se tem teste; atualizar a seção "Feito" com o arquivo de cada item e listar em "Próximos passos" o que faltar. *Pronto:* nenhum item *(a confirmar)* restante. **Feito em 23/12/2026.**
 3. [x] **Teste do caminho do visitante.** Teste de componente: visitante curte → convite de login → depois do login a curtida aparece. *Pronto:* teste passando no `npm test`. **Feito em 23/12/2026** em `src/features/auth/visitor.test.tsx` (feed e página do look). O teste achou um defeito, já corrigido em `LoginPrompt.tsx`: depois do login o número de curtidas do look não mudava. A correção ainda não foi publicada.
 4. [x] **Fotos prontas para trocar de lugar.** Deixar todo acesso a fotos atrás de uma interface única em `lib/photos.ts`, com testes, **sem mudar onde as fotos ficam** (o destino é decisão sua). *Pronto:* trocar o armazenamento exigiria mexer só em um arquivo, com testes cobrindo a interface. **Feito em 24/12/2026:** guardar, ler e apagar fotos fica só em `src/lib/photos.ts`, com testes em `src/lib/photos.test.ts`. As fotos continuam no Firestore. No dia da troca, além desse arquivo, ajustar `firestore.rules` (hoje só aceita posts com fotos do Firestore) e decidir se as fotos antigas também mudam.
-5. [ ] **Concluir "seguir" depois do login.** Visitante que toca em Seguir faz login e precisa tocar de novo, embora o README diga que a ação é concluída. Incluir seguir em `LoginPrompt.tsx` e contar na medição o curtir, salvar e seguir concluídos por ali. *Pronto:* teste passando para seguir como visitante.
-6. [ ] **Compartilhar perfil.** Botão que gera o link `/user/:uid`, como já existe no look. *Pronto:* botão no seu perfil e no dos outros, com teste.
-7. [ ] **Guardar o que o visitante já passou.** Ao fazer login, a lista de looks passados recomeça do zero (`src/features/feed/usePassed.ts`). *Pronto:* os passados como visitante continuam escondidos depois do login, com teste.
-8. [ ] **Completar os testes das regras.** Faltam: ler ou escrever salvos de outra pessoa, mais de 4 fotos, campo extra no perfil (ex.: e-mail), trocar username liberando o antigo, dona edita a descrição e outra pessoa não, curtida antiga forjada, campanha de origem só para a dona. *Pronto:* casos passando no `npm run test:rules`.
-9. [ ] **Testar o que está sem teste.** Consentimento (nada carrega antes do aceite nem depois da recusa), gravação da campanha no cadastro e remoção dela ao excluir a conta, bloqueados fora do feed, salvar depois do login, convite de instalação. *Pronto:* testes passando.
+5. [x] **Concluir "seguir" depois do login.** Visitante que toca em Seguir faz login e precisa tocar de novo, embora o README diga que a ação é concluída. Incluir seguir em `LoginPrompt.tsx` e contar na medição o curtir, salvar e seguir concluídos por ali. *Pronto:* teste passando para seguir como visitante. **Feito em 24/12/2026.** Corrigido junto: em conexões lentas, a ação era gravada mas o botão podia não marcar.
+6. [x] **Compartilhar perfil.** Botão que gera o link `/user/:uid`, como já existe no look. *Pronto:* botão no seu perfil e no dos outros, com teste. **Feito em 24/12/2026.**
+7. [x] **Guardar o que o visitante já passou.** Ao fazer login, a lista de looks passados recomeça do zero (`src/features/feed/usePassed.ts`). *Pronto:* os passados como visitante continuam escondidos depois do login, com teste. **Feito em 24/12/2026.**
+8. [x] **Completar os testes das regras.** Faltam: ler ou escrever salvos de outra pessoa, mais de 4 fotos, campo extra no perfil (ex.: e-mail), trocar username liberando o antigo, dona edita a descrição e outra pessoa não, curtida antiga forjada, campanha de origem só para a dona. *Pronto:* casos passando no `npm run test:rules`. **Feito em 24/12/2026** (32 testes no total).
+9. [x] **Testar o que está sem teste.** Consentimento (nada carrega antes do aceite nem depois da recusa), gravação da campanha no cadastro e remoção dela ao excluir a conta, bloqueados fora do feed, salvar depois do login, convite de instalação. *Pronto:* testes passando. **Feito em 24/12/2026** (44 testes no `npm test`).
 
 ## Decisões (23/12/2026)
 

@@ -4,10 +4,9 @@ import { Bookmark, ChevronLeft, ChevronRight, Heart, SearchX, Share2, Trash2 } f
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Photo } from '../../components/Photo'
 import { EmptyState, ErrorState, IconButton, PageHeader, Skeleton, UserChip } from '../../components/ui'
-import { APP_NAME } from '../../config'
-import { track } from '../../lib/analytics'
 import { cn } from '../../lib/cn'
 import { formatCount, timeAgo } from '../../lib/format'
+import { shareLink } from '../../lib/share'
 import { toast } from '../../lib/toast'
 import type { Outfit } from '../../types'
 import { useLoginPrompt } from '../auth/LoginPrompt'
@@ -53,20 +52,6 @@ function OutfitDetail({ outfit }: { outfit: Outfit }) {
   const saved = saves.data?.includes(outfit.id) ?? false
   const mine = outfit.uploaderId === uid
 
-  const share = async () => {
-    track('share')
-    const url = `${location.origin}/outfit/${outfit.id}`
-    try {
-      if (navigator.share) await navigator.share({ title: APP_NAME, text: outfit.description, url })
-      else {
-        await navigator.clipboard.writeText(url)
-        toast.success('Link copiado')
-      }
-    } catch {
-      // usuário cancelou o compartilhamento
-    }
-  }
-
   return (
     <article>
       <Carousel images={outfit.images} alt={outfit.description} />
@@ -99,7 +84,7 @@ function OutfitDetail({ outfit }: { outfit: Outfit }) {
           }
           className={saved ? '[&_svg]:fill-neutral-900' : undefined}
         />
-        <IconButton label="Compartilhar" icon={Share2} onClick={() => void share()} />
+        <IconButton label="Compartilhar" icon={Share2} onClick={() => void shareLink(`/outfit/${outfit.id}`, outfit.description)} />
         {!mine && (
           <SafetyMenu
             type="outfit"

@@ -50,7 +50,7 @@ function Feed({ uid }: { uid: string }) {
   const feed = onlyFollowing ? followingFeed : tagFeed
   const likes = useLikedIds()
   const saves = useSavedIds()
-  const passed = usePassed(uid || 'visitante')
+  const passed = usePassed(uid)
   const toggleLike = useToggleLike()
   const toggleSave = useToggleSave()
 
