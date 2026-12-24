@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { LogIn } from 'lucide-react'
 import { Button, EmptyState, Splash } from '../../components/ui'
 import { errorMessage } from '../../lib/errors'
+import { FinishDeletion } from '../account/FinishDeletion'
 import { useLoginPrompt } from './LoginPrompt'
 import { useAuth } from './session'
 
@@ -10,6 +11,7 @@ export function SessionGate({ children }: { children: ReactNode }) {
   const { state, retry, signOut } = useAuth()
 
   if (state.status === 'loading') return <Splash />
+  if (state.status === 'deleting') return <FinishDeletion user={state.user} />
   if (state.status === 'error') {
     return (
       <div className="flex h-dvh flex-col items-center justify-center gap-3 bg-white px-8 text-center">

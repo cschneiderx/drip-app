@@ -10,7 +10,8 @@ export function readList(key: string): string[] {
 
 export function writeList(key: string, values: string[], max = 1000) {
   try {
-    localStorage.setItem(key, JSON.stringify(values.slice(-max)))
+    if (values.length === 0) localStorage.removeItem(key)
+    else localStorage.setItem(key, JSON.stringify(values.slice(-max)))
   } catch {
     // armazenamento indisponível — segue só em memória
   }

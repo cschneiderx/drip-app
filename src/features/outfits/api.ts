@@ -5,6 +5,7 @@ import {
   documentId,
   getDoc,
   getDocs,
+  getDocsFromServer,
   increment,
   limit,
   orderBy,
@@ -80,6 +81,12 @@ export async function fetchFollowingPage(uids: string[], cursor: DocumentSnapsho
 
 export async function fetchUserOutfits(uid: string): Promise<Outfit[]> {
   const snap = await getDocs(query(outfitsCol, where('uploaderId', '==', uid), orderBy('createdAt', 'desc')))
+  return snap.docs.map(toOutfit)
+}
+
+/** Para excluir a conta: direto do servidor e sem ordenar, porque ordenar esconde looks antigos sem data. */
+export async function fetchAllUserOutfits(uid: string): Promise<Outfit[]> {
+  const snap = await getDocsFromServer(query(outfitsCol, where('uploaderId', '==', uid)))
   return snap.docs.map(toOutfit)
 }
 

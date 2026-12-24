@@ -66,7 +66,7 @@ test('postar, curtir, salvar, seguir, denunciar, bloquear e excluir a conta', as
 
   const user = await login('bia')
   await social.setFollow(bia, ana.uid, true)
-  await deleteAccount(user, bia)
+  await deleteAccount(user)
   await admin(async (db) => {
     for (const path of [`users/${bia.uid}`, 'usernames/bia', `outfits/${biaLook}`, `photos/${biaLook}_0`]) {
       expect((await getDoc(doc(db, path))).exists(), path).toBe(false)
@@ -126,14 +126,14 @@ test('a campanha de origem é gravada só no cadastro e some com a conta', async
   campaign.current = { source: 'tiktok', medium: null, campaign: 'verao', content: null }
   try {
     const user = await login('clara')
-    const { profile } = await profiles.ensureProfile(user)
+    await profiles.ensureProfile(user)
     expect(await saved(user.uid)).toMatchObject({ source: 'tiktok', campaign: 'verao' })
 
     campaign.current = { source: 'instagram', medium: null, campaign: 'inverno', content: null }
     await profiles.ensureProfile(user) // voltou por outro anúncio
     expect(await saved(user.uid)).toMatchObject({ source: 'tiktok' })
 
-    await deleteAccount(user, profile)
+    await deleteAccount(user)
     expect(await saved(user.uid)).toBeUndefined()
   } finally {
     campaign.current = null

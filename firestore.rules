@@ -12,6 +12,11 @@ rules_version = '2';
 //   outfits/{outfitId}           posts (leitura pública)
 //   photos/{outfitId}_{n}        fotos comprimidas dos posts
 //   reports/{uid}_{alvo}         denúncias (lidas só pelo console)
+//
+// Excluir a conta (features/account/api.ts) apaga tudo acima que é da pessoa.
+// Fica de propósito:
+//   reports/                     denúncias que ela enviou (a página de privacidade avisa) e as contra ela
+//   users/{outro}/blocks/{uid}   bloqueios que outras pessoas fizeram dela (só o uid)
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -149,7 +154,13 @@ service cloud.firestore {
         && outfitId in get(userDoc(uid)).data.get('likedOutfits', []);
     }
     function likesDelta(outfitId, delta) {
-      return getAfter(outfitDoc(outfitId)).data.likes == get(outfitDoc(outfitId)).data.likes + delta;
+      return getAfter(outfitDoc(outfitId)).data.get('likes', 0) == get(outfitDoc(outfitId)).data.get('likes', 0) + delta;
+    }
+
+    // ---------- avisos deixados nos outros ----------
+    // Quem exclui a conta procura os próprios avisos em todas as caixas (só listar por actorId)
+    match /{path=**}/notifications/{id} {
+      allow list: if signedIn() && resource.data.actorId == request.auth.uid;
     }
 
     // ---------- usernames ----------
@@ -196,8 +207,9 @@ service cloud.firestore {
     }
     function isLikeToggle(outfitId) {
       let like = likeDoc(request.auth.uid, outfitId);
-      let before = resource.data.likes;
-      let after = request.resource.data.likes;
+      // look antigo pode não ter o contador
+      let before = resource.data.get('likes', 0);
+      let after = request.resource.data.get('likes', 0);
       return changedKeys().hasOnly(['likes'])
         && ((after == before + 1 && !exists(like) && existsAfter(like))
          || (after == before - 1 && exists(like) && !existsAfter(like)));
@@ -223,7 +235,8 @@ service cloud.firestore {
         && request.resource.data.type in ['image/webp', 'image/jpeg']
         && request.resource.data.createdAt is number
         && getAfter(outfitDoc(request.resource.data.outfitId)).data.uploaderId == request.auth.uid;
-      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+      // foto que já não existe pode ser "apagada": senão ela travaria o lote do post
+      allow delete: if signedIn() && (resource == null || resource.data.uid == request.auth.uid);
     }
 
     // ---------- denúncias ----------
