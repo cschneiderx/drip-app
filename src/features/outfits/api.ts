@@ -1,3 +1,4 @@
+import { FirebaseError } from 'firebase/app'
 import {
   collection,
   deleteDoc,
@@ -17,8 +18,10 @@ import {
   type DocumentData,
   type DocumentSnapshot,
   type QueryConstraint,
+  type QuerySnapshot,
 } from 'firebase/firestore'
 import { db } from '../../lib/firebase'
+import { getList } from '../../lib/firestore'
 import { deletePhotos, savePhotos } from '../../lib/photos'
 import { likeNotification } from '../notifications/api'
 import { isOutfitTag, type Outfit, type OutfitTag, type UserProfile } from '../../types'
@@ -53,6 +56,15 @@ export interface FeedPage {
   cursor: DocumentSnapshot | null
 }
 
+function toPage(snap: QuerySnapshot): FeedPage {
+  // sem internet a página pode vir incompleta: não dá para dizer que acabou
+  const more = snap.docs.length === FEED_PAGE_SIZE || snap.metadata.fromCache
+  return {
+    items: snap.docs.map(toOutfit).filter((o) => o.images.length > 0),
+    cursor: more ? (snap.docs.at(-1) ?? null) : null,
+  }
+}
+
 export async function fetchFeedPage(tag: OutfitTag | null, cursor: DocumentSnapshot | null): Promise<FeedPage> {
   const constraints: QueryConstraint[] = []
   if (tag) constraints.push(where('tags', 'array-contains', tag))
@@ -60,11 +72,8 @@ export async function fetchFeedPage(tag: OutfitTag | null, cursor: DocumentSnaps
   if (cursor) constraints.push(startAfter(cursor))
   constraints.push(limit(FEED_PAGE_SIZE))
 
-  const snap = await getDocs(query(outfitsCol, ...constraints))
-  return {
-    items: snap.docs.map(toOutfit).filter((o) => o.images.length > 0),
-    cursor: snap.docs.length === FEED_PAGE_SIZE ? (snap.docs.at(-1) ?? null) : null,
-  }
+  const snap = await getList(query(outfitsCol, ...constraints))
+  return toPage(snap)
 }
 
 /** Posts recentes de quem o usuário segue (limite de 30 pessoas por consulta). */
@@ -72,15 +81,12 @@ export async function fetchFollowingPage(uids: string[], cursor: DocumentSnapsho
   if (uids.length === 0) return { items: [], cursor: null }
   const constraints: QueryConstraint[] = [where('uploaderId', 'in', uids.slice(0, 30)), orderBy('createdAt', 'desc')]
   if (cursor) constraints.push(startAfter(cursor))
-  const snap = await getDocs(query(outfitsCol, ...constraints, limit(FEED_PAGE_SIZE)))
-  return {
-    items: snap.docs.map(toOutfit).filter((o) => o.images.length > 0),
-    cursor: snap.docs.length === FEED_PAGE_SIZE ? (snap.docs.at(-1) ?? null) : null,
-  }
+  const snap = await getList(query(outfitsCol, ...constraints, limit(FEED_PAGE_SIZE)))
+  return toPage(snap)
 }
 
 export async function fetchUserOutfits(uid: string): Promise<Outfit[]> {
-  const snap = await getDocs(query(outfitsCol, where('uploaderId', '==', uid), orderBy('createdAt', 'desc')))
+  const snap = await getList(query(outfitsCol, where('uploaderId', '==', uid), orderBy('createdAt', 'desc')))
   return snap.docs.map(toOutfit)
 }
 
@@ -99,13 +105,16 @@ export async function fetchOutfit(id: string): Promise<Outfit | null> {
 export async function fetchOutfitsByIds(ids: string[]): Promise<Outfit[]> {
   const found = new Map<string, Outfit>()
   const batches: string[][] = []
+  let offline = false
   for (let i = 0; i < ids.length; i += 30) batches.push(ids.slice(i, i + 30))
   await Promise.all(
     batches.map(async (batch) => {
       const snap = await getDocs(query(outfitsCol, where(documentId(), 'in', batch)))
+      offline ||= snap.metadata.fromCache
       snap.docs.forEach((d) => found.set(d.id, toOutfit(d)))
     }),
   )
+  if (offline && found.size === 0) throw new FirebaseError('unavailable', 'Sem servidor e sem nada guardado')
   return ids.map((id) => found.get(id)).filter((o): o is Outfit => !!o)
 }
 
@@ -114,7 +123,7 @@ export async function fetchOutfitsByIds(ids: string[]): Promise<Outfit[]> {
 const likesCol = (uid: string) => collection(db, 'users', uid, 'likes')
 
 export async function fetchLikedIds(uid: string): Promise<Set<string>> {
-  const snap = await getDocs(query(likesCol(uid), orderBy('createdAt', 'desc'), limit(2000)))
+  const snap = await getList(query(likesCol(uid), orderBy('createdAt', 'desc'), limit(2000)))
   return new Set(snap.docs.map((d) => d.id))
 }
 
@@ -139,7 +148,7 @@ const savesCol = (uid: string) => collection(db, 'users', uid, 'saves')
 
 /** Ids salvos, do mais recente para o mais antigo. */
 export async function fetchSavedIds(uid: string): Promise<string[]> {
-  const snap = await getDocs(query(savesCol(uid), orderBy('createdAt', 'desc'), limit(500)))
+  const snap = await getList(query(savesCol(uid), orderBy('createdAt', 'desc'), limit(500)))
   return snap.docs.map((d) => d.id)
 }
 

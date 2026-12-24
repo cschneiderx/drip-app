@@ -5,6 +5,7 @@ import { Bell, Bookmark, Heart, RotateCcw, Sparkles, Users, X } from 'lucide-rea
 import { Button, buttonStyles, EmptyState, ErrorState, Skeleton } from '../../components/ui'
 import { APP_NAME } from '../../config'
 import { track } from '../../lib/analytics'
+import { errorMessage } from '../../lib/errors'
 import { photoQuery } from '../../lib/photos'
 import { cn } from '../../lib/cn'
 import { toast } from '../../lib/toast'
@@ -43,7 +44,7 @@ function Feed({ uid }: { uid: string }) {
   const onlyFollowing = params.has('seguindo') && !guest
 
   const following = useFollowing()
-  const { blocked, loading: blocksLoading } = useBlocks()
+  const blocks = useBlocks()
   const { hasUnread } = useNotifications()
   const tagFeed = useFeed(tag, !onlyFollowing)
   const followingFeed = useFollowingFeed(following.data, onlyFollowing)
@@ -57,21 +58,30 @@ function Feed({ uid }: { uid: string }) {
   const cardRef = useRef<SwipeCardHandle>(null)
   const [history, setHistory] = useState<HistoryEntry[]>([])
 
+  // Sem curtidas e bloqueios, a pilha mostraria looks já curtidos ou de gente bloqueada
+  const needed = [feed, ...(guest ? [] : [likes, blocks]), ...(onlyFollowing ? [following] : [])]
+  const failed = needed.find((q) => q.isLoadingError)
+  const loading = !failed && needed.some((q) => q.isPending)
+  const ready = !failed && !loading
+  const retry = () => needed.forEach((q) => q.isLoadingError && void q.refetch())
+
+  const { blocked } = blocks
   const liked = likes.data ?? EMPTY
   const all = useMemo(() => feed.data?.pages.flatMap((p) => p.items) ?? [], [feed.data])
   const deck = useMemo(
-    () => buildDeck(all, { me: uid, liked, passed: passed.ids, blocked }),
-    [all, uid, liked, passed.ids, blocked],
+    () => (ready ? buildDeck(all, { me: uid, liked, passed: passed.ids, blocked }) : []),
+    [ready, all, uid, liked, passed.ids, blocked],
   )
   const current = deck[0]
   const next = deck[1]
   const isSaved = !!current && (saves.data ?? []).includes(current.id)
 
   // Busca a próxima página antes do baralho acabar
-  const { hasNextPage, isFetchingNextPage, fetchNextPage } = feed
+  const { hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = feed
   useEffect(() => {
-    if (deck.length < 4 && hasNextPage && !isFetchingNextPage) void fetchNextPage()
-  }, [deck.length, hasNextPage, isFetchingNextPage, fetchNextPage])
+    // se falhou, só tenta de novo quando a pessoa pedir ou a internet voltar
+    if (ready && deck.length < 4 && hasNextPage && !isFetchingNextPage && !isFetchNextPageError) void fetchNextPage()
+  }, [ready, deck.length, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage])
 
   // Pré-carrega as próximas imagens
   useEffect(() => {
@@ -149,8 +159,12 @@ function Feed({ uid }: { uid: string }) {
     setParams(value ? { estilo: value } : {}, { replace: true })
   }
 
-  const loading = feed.isPending || blocksLoading || (!guest && likes.isPending)
-  const exhausted = !loading && !current && !hasNextPage && !isFetchingNextPage
+  const lookForMore = async () => {
+    const { isError, error } = await feed.refetch()
+    if (isError) toast.error(errorMessage(error))
+  }
+
+  const exhausted = ready && !current && !hasNextPage && !isFetchingNextPage
   const nothingPosted = exhausted && !onlyFollowing && all.filter((o) => o.uploaderId !== uid).length === 0
 
   return (
@@ -188,8 +202,10 @@ function Feed({ uid }: { uid: string }) {
       </nav>
 
       <section className="relative min-h-0 flex-1 px-4 pt-1">
-        {feed.isError ? (
-          <ErrorState error={feed.error} onRetry={() => void feed.refetch()} className="h-full" />
+        {failed ? (
+          <ErrorState error={failed.error} onRetry={retry} className="h-full" />
+        ) : ready && !current && isFetchNextPageError && !isFetchingNextPage ? (
+          <ErrorState error={feed.error} onRetry={() => void fetchNextPage()} className="h-full" />
         ) : loading || (!current && !exhausted) ? (
           <Skeleton className="size-full rounded-3xl" />
         ) : exhausted && onlyFollowing && all.length === 0 ? (
@@ -224,10 +240,15 @@ function Feed({ uid }: { uid: string }) {
                     Rever os que passei
                   </button>
                 )}
-                {tag && (
+                {(tag || onlyFollowing) && (
                   <button type="button" className={buttonStyles('secondary')} onClick={() => setTag(null)}>
-                    Ver todos os estilos
+                    {tag ? 'Ver todos os estilos' : 'Ver todos os looks'}
                   </button>
+                )}
+                {!tag && !onlyFollowing && (
+                  <Button variant="secondary" loading={feed.isFetching} onClick={() => void lookForMore()}>
+                    Procurar novos looks
+                  </Button>
                 )}
               </div>
             }

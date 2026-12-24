@@ -9,7 +9,7 @@ App de descobrir looks no estilo swipe (passar, curtir, salvar, seguir e postar)
 
 ## Feito
 
-Conferido no código em 23/12/2026 (leitura do código e dos testes; as telas não foram clicadas uma a uma). ✅ = tem teste automático; ⚠️ = teste cobre só uma parte; ❌ = existe, mas sem teste. Atualizado em 24/12 depois das tarefas 3 a 11.
+Conferido no código em 23/12/2026 (leitura do código e dos testes; as telas não foram clicadas uma a uma). ✅ = tem teste automático; ⚠️ = teste cobre só uma parte; ❌ = existe, mas sem teste. Atualizado em 24/12 depois das tarefas 3 a 12.
 
 **Fase 1: base segura**
 - ✅ Regras do Firestore: `firestore.rules`, com testes em `tests/rules.test.ts`.
@@ -65,6 +65,7 @@ O Claude faz sozinho, nesta ordem:
 9. [x] **Testar o que está sem teste.** Consentimento (nada carrega antes do aceite nem depois da recusa), gravação da campanha no cadastro e remoção dela ao excluir a conta, bloqueados fora do feed, salvar depois do login, convite de instalação. *Pronto:* testes passando. **Feito em 24/12/2026** (44 testes no `npm test`).
 10. [x] **Conferir que excluir a conta apaga tudo.** Também se o app fechar no meio. *Pronto:* teste que procura uid, username, nome, foto e e-mail no banco inteiro depois da exclusão. **Feito em 24/12/2026.** Os testes acharam e corrigiram: repetir a exclusão falhava sempre; foto já removida e curtida em look antigo travavam; sobravam avisos com nome e foto em looks apagados, looks antigos sem data, quem seguiu durante a exclusão e dados no aparelho. O que fica de propósito está no `README.md`. A correção ainda não foi publicada.
 11. [x] **Testes das telas de postar, salvos e perfil.** Com telas, rotas e sessão reais e um Firebase de mentira (`src/test/firebase.tsx`). *Pronto:* testes passando no `npm test`, sem internet. **Feito em 24/12/2026** (17 testes). Acharam, já corrigido: em Postar, arquivo que não é foto sumia sem aviso e foto HEIC sem tipo era ignorada; em conexão lenta, salvar um look antes de a lista chegar escondia os outros salvos, e se falhasse o marcador ficava aceso; em Editar perfil, se alguém pegasse o username no meio, a tela continuava dizendo "Disponível". A correção ainda não foi publicada.
+12. [x] **Telas de vazio, erro e sem internet.** Feed, look, perfil, salvos e avisos nas três situações. *Pronto:* cada tela com mensagem clara e um próximo passo, com teste. **Feito em 24/12/2026** (29 testes em `src/app/states.test.tsx`, 1 em Postar e 2 no `npm run test:rules`). Corrigido: sem internet, as telas carregavam para sempre ou diziam que não havia nada; a aba "seguindo" travava se a lista de quem você segue falhasse; quando a página seguinte do feed falhava, os looks sumiam e o app tentava sem parar; se a lista de bloqueados ou de curtidas falhasse, o feed e os avisos mostravam gente bloqueada e looks já curtidos; Postar, Seguir, Bloquear e Apagar giravam sem parar sem internet. Ainda não: abrir o site já sem internet mostra o erro do navegador, porque o app em si não fica guardado no aparelho. A correção ainda não foi publicada.
 
 ## Decisões (23/12/2026)
 

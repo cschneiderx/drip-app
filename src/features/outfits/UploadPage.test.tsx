@@ -124,3 +124,16 @@ test('sucesso: abre o look publicado, com a capa escolhida em primeiro', async (
   })
   expect(names).toEqual(['detalhe.jpg', 'frente.jpg', 'costas.jpg'])
 })
+
+test('sem internet: avisa em vez de girar para sempre, e as fotos e o texto continuam lá', async () => {
+  await person.upload(input(), [photo('look.jpg')])
+  await person.type(screen.getByRole('textbox'), 'meu look')
+  server.beforeWrite = () => new Promise(() => undefined) // como no SDK real: a gravação não responde
+  vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+  await person.click(publish())
+  await screen.findByText('Serviço indisponível. Verifique sua conexão.')
+  await waitFor(() => expect(publish().disabled).toBe(false))
+  expect(thumbs()).toHaveLength(1)
+  expect(screen.getByRole<HTMLTextAreaElement>('textbox').value).toBe('meu look')
+  expect(outfits()).toHaveLength(0)
+})

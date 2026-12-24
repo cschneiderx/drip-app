@@ -1,7 +1,7 @@
 // O código real do app contra as regras reais, no emulador (Auth + Firestore).
 import { initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing'
 import { GoogleAuthProvider, signInWithCredential, type User } from 'firebase/auth'
-import { collection, doc, getDoc, getDocs, setDoc, type Firestore } from 'firebase/firestore'
+import { collection, disableNetwork, doc, enableNetwork, getDoc, getDocs, onSnapshot, query, setDoc, where, type Firestore } from 'firebase/firestore'
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from 'vitest'
 
 vi.mock('../src/lib/image', () => ({ compressImage: async () => new Blob([new Uint8Array(5000)], { type: 'image/webp' }) }))
@@ -17,6 +17,7 @@ vi.mock('../src/lib/analytics', async (original) => ({
 }))
 
 const { auth, db } = await import('../src/lib/firebase')
+const { requireServer } = await import('../src/lib/firestore')
 const outfits = await import('../src/features/outfits/api')
 const profiles = await import('../src/features/profile/api')
 const social = await import('../src/features/social/api')
@@ -159,4 +160,51 @@ test('username: conta nova usa o nome da pessoa, nunca o e-mail; conta atual nã
     await setDoc(doc(db, 'usernames', 'segredo.n5'), { uid: old.uid })
   })
   expect(await enterAs(old)).toBe('segredo.n5')
+})
+
+test('sem servidor, o Firestore responde lista vazia em vez de erro; o app avisa que é falta de conexão', async () => {
+  const ana = await enter('ana')
+  await outfits.createOutfit(ana, look)
+  await social.setBlocked(ana.uid, 'chata', true)
+  await requireServer(ana.uid) // com servidor, passa
+  const missing = query(collection(db, 'outfits'), where('uploaderId', '==', 'ninguem'))
+  await disableNetwork(db)
+  try {
+    const raw = await getDocs(missing)
+    expect([raw.empty, raw.metadata.fromCache]).toEqual([true, true])
+    await expect(getDoc(doc(db, 'outfits', 'nunca-lido'))).rejects.toMatchObject({ code: 'unavailable' })
+
+    const offline = { code: 'unavailable' }
+    await expect(requireServer(ana.uid)).rejects.toMatchObject(offline) // mesmo com o perfil já lido
+    await expect(outfits.fetchUserOutfits('ninguem')).rejects.toMatchObject(offline)
+    await expect(outfits.fetchOutfitsByIds(['nunca-lido'])).rejects.toMatchObject(offline)
+    await expect(outfits.fetchSavedIds(ana.uid)).rejects.toMatchObject(offline)
+    await expect(outfits.fetchLikedIds(ana.uid)).rejects.toMatchObject(offline)
+    await expect(social.fetchFollowing(ana.uid)).rejects.toMatchObject(offline)
+    await expect(notifications.fetchNotifications(ana.uid)).rejects.toMatchObject(offline)
+  } finally {
+    await enableNetwork(db)
+  }
+  // com servidor, vazio é vazio mesmo
+  expect((await getDocs(missing)).metadata.fromCache).toBe(false)
+  expect(await outfits.fetchUserOutfits('ninguem')).toEqual([])
+})
+
+test('sem servidor, o feed mostra o que está guardado e não finge que acabou', async () => {
+  const ana = await enter('ana')
+  const id = await outfits.createOutfit(ana, look)
+  // a escuta segura o look na memória, como o cache do navegador faz
+  let stop = () => undefined as void
+  await new Promise<void>((resolve) => (stop = onSnapshot(collection(db, 'outfits'), () => resolve())))
+  expect((await outfits.fetchFeedPage(null, null)).cursor).toBeNull() // com servidor: só há este
+  await disableNetwork(db)
+  try {
+    const page = await outfits.fetchFeedPage(null, null)
+    expect(page.items.map((o) => o.id)).toEqual([id])
+    expect(page.cursor?.id).toBe(id)
+    await expect(outfits.fetchFeedPage(null, page.cursor)).rejects.toMatchObject({ code: 'unavailable' })
+  } finally {
+    stop()
+    await enableNetwork(db)
+  }
 })

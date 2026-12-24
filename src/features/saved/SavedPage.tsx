@@ -25,7 +25,7 @@ export default function SavedPage() {
             <Skeleton key={i} className="mb-2 w-full break-inside-avoid" style={{ aspectRatio: RATIOS[i % 3] }} />
           ))}
         </div>
-      ) : saved.isError ? (
+      ) : saved.isLoadingError ? (
         <ErrorState error={saved.error} onRetry={() => void saved.refetch()} />
       ) : saved.data.length === 0 ? (
         <EmptyState
