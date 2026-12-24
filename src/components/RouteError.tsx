@@ -5,7 +5,7 @@ import { Button, buttonStyles } from './ui'
 export function RouteError() {
   const error = useRouteError()
   const notFound = isRouteErrorResponse(error) && error.status === 404
-  const chunkFailed = error instanceof Error && /dynamically imported module|Loading chunk/i.test(error.message)
+  const chunkFailed = error instanceof Error && /dynamically imported module|Importing a module script|Loading chunk/i.test(error.message)
 
   if (!notFound) console.error(error)
 
@@ -16,7 +16,9 @@ export function RouteError() {
         {notFound
           ? 'Essa página não existe.'
           : chunkFailed
-            ? 'Uma nova versão do app foi publicada. Recarregue a página.'
+            ? !navigator.onLine
+              ? 'Sem conexão. Verifique sua internet e recarregue a página.'
+              : 'Esta tela não carregou. Recarregue a página.'
             : 'Algo deu errado por aqui.'}
       </p>
       <div className="mt-4 flex gap-2">

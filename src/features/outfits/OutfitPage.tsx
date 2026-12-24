@@ -1,11 +1,13 @@
 import { useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import { Bookmark, ChevronLeft, ChevronRight, Heart, SearchX, Share2, Trash2 } from 'lucide-react'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Photo } from '../../components/Photo'
-import { EmptyState, ErrorState, IconButton, PageHeader, Skeleton, UserChip } from '../../components/ui'
+import { buttonStyles, EmptyState, ErrorState, IconButton, PageHeader, Skeleton, UserChip } from '../../components/ui'
 import { cn } from '../../lib/cn'
 import { formatCount, timeAgo } from '../../lib/format'
+import { reloadIfMissing } from '../../lib/queryClient'
+import { qk } from '../../lib/queryKeys'
 import { shareLink } from '../../lib/share'
 import { toast } from '../../lib/toast'
 import type { Outfit } from '../../types'
@@ -26,10 +28,19 @@ export default function OutfitPage() {
           <Skeleton className="aspect-[3/4] w-full rounded-3xl" />
           <Skeleton className="h-4 w-2/3" />
         </div>
-      ) : outfit.isError ? (
+      ) : outfit.isLoadingError ? (
         <ErrorState error={outfit.error} onRetry={() => void outfit.refetch()} />
       ) : !outfit.data ? (
-        <EmptyState icon={SearchX} title="Outfit não encontrado" description="Ele pode ter sido apagado." />
+        <EmptyState
+          icon={SearchX}
+          title="Outfit não encontrado"
+          description="Ele pode ter sido apagado."
+          action={
+            <Link to="/feed" className={buttonStyles()}>
+              Explorar o feed
+            </Link>
+          }
+        />
       ) : (
         <OutfitDetail outfit={outfit.data} />
       )}
@@ -59,11 +70,10 @@ function OutfitDetail({ outfit }: { outfit: Outfit }) {
       <div className="flex items-center gap-2 px-4 pt-4">
         <button
           type="button"
-          onClick={() =>
-            uid
-              ? toggleLike.mutate({ outfit, liked: !liked })
-              : prompt({ title: 'Entre para curtir este look', like: outfit })
-          }
+          onClick={() => {
+            if (!uid) prompt({ title: 'Entre para curtir este look', like: outfit })
+            else if (!reloadIfMissing(qk.likes(uid))) toggleLike.mutate({ outfit, liked: !liked })
+          }}
           aria-pressed={liked}
           disabled={mine || (!!uid && likes.isPending)}
           className={cn(
@@ -77,11 +87,10 @@ function OutfitDetail({ outfit }: { outfit: Outfit }) {
         <IconButton
           label={saved ? 'Remover dos salvos' : 'Salvar'}
           icon={Bookmark}
-          onClick={() =>
-            uid
-              ? toggleSave.mutate({ outfit, saved: !saved })
-              : prompt({ title: 'Entre para salvar este look', save: outfit })
-          }
+          onClick={() => {
+            if (!uid) prompt({ title: 'Entre para salvar este look', save: outfit })
+            else if (!reloadIfMissing(qk.saves(uid))) toggleSave.mutate({ outfit, saved: !saved })
+          }}
           className={saved ? '[&_svg]:fill-neutral-900' : undefined}
         />
         <IconButton label="Compartilhar" icon={Share2} onClick={() => void shareLink(`/outfit/${outfit.id}`, outfit.description)} />

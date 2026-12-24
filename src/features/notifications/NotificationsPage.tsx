@@ -1,13 +1,13 @@
 import { useEffect, useRef } from 'react'
 import { Link } from 'react-router'
 import { Bell } from 'lucide-react'
-import { Avatar, EmptyState, ErrorState, PageHeader, Skeleton } from '../../components/ui'
+import { Avatar, buttonStyles, EmptyState, ErrorState, PageHeader, Skeleton } from '../../components/ui'
 import { timeAgo } from '../../lib/format'
 import { groupText } from './group'
 import { useMarkAllRead, useNotifications } from './hooks'
 
 export default function NotificationsPage() {
-  const { data, groups, isPending, isError, error, refetch } = useNotifications({ fresh: true })
+  const { data, groups, isPending, error, refetch } = useNotifications({ fresh: true })
   const { mutate } = useMarkAllRead()
 
   // Marca como lido ao sair, para o destaque continuar visível durante a leitura
@@ -31,10 +31,19 @@ export default function NotificationsPage() {
             <Skeleton key={i} className="h-14" />
           ))}
         </div>
-      ) : isError ? (
-        <ErrorState error={error} onRetry={() => void refetch()} />
+      ) : error ? (
+        <ErrorState error={error} onRetry={refetch} />
       ) : groups.length === 0 ? (
-        <EmptyState icon={Bell} title="Nada por aqui ainda" description="Curtidas e novos seguidores aparecem aqui." />
+        <EmptyState
+          icon={Bell}
+          title="Nada por aqui ainda"
+          description="Curtidas e novos seguidores aparecem aqui."
+          action={
+            <Link to="/feed" className={buttonStyles()}>
+              Explorar o feed
+            </Link>
+          }
+        />
       ) : (
         <ul>
           {groups.map((g) => (

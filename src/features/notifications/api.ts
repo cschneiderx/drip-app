@@ -1,5 +1,6 @@
-import { collection, doc, getDocs, limit, orderBy, query, writeBatch } from 'firebase/firestore'
+import { collection, doc, limit, orderBy, query, writeBatch } from 'firebase/firestore'
 import { db } from '../../lib/firebase'
+import { getList } from '../../lib/firestore'
 import type { Outfit, UserProfile } from '../../types'
 import type { AppNotification } from './group'
 
@@ -30,7 +31,7 @@ function payload(actor: UserProfile, type: AppNotification['type'], outfitId: st
 }
 
 export async function fetchNotifications(uid: string): Promise<AppNotification[]> {
-  const snap = await getDocs(query(col(uid), orderBy('createdAt', 'desc'), limit(60)))
+  const snap = await getList(query(col(uid), orderBy('createdAt', 'desc'), limit(60)))
   return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<AppNotification, 'id'>) }))
 }
 

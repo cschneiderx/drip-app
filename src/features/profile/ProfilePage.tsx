@@ -4,6 +4,8 @@ import { Ban, Grid3x3, LogOut, Pencil, Share2, UserCheck, UserPlus, UserX } from
 import { OutfitGrid, OutfitGridSkeleton } from '../../components/OutfitGrid'
 import { Avatar, Button, buttonStyles, EmptyState, ErrorState, IconButton, PageHeader, Skeleton } from '../../components/ui'
 import { formatCount } from '../../lib/format'
+import { reloadIfMissing } from '../../lib/queryClient'
+import { qk } from '../../lib/queryKeys'
 import { shareLink } from '../../lib/share'
 import { useLoginPrompt } from '../auth/LoginPrompt'
 import { useAuth, useViewer } from '../auth/session'
@@ -57,7 +59,7 @@ export default function ProfilePage() {
     />
   )
 
-  if (profile.isError) {
+  if (profile.isLoadingError) {
     return (
       <>
         {header}
@@ -65,11 +67,20 @@ export default function ProfilePage() {
       </>
     )
   }
-  if (profile.isSuccess && !profile.data) {
+  if (profile.data === null) {
     return (
       <>
         {header}
-        <EmptyState icon={UserX} title="Usuário não encontrado" description="Esse perfil não existe ou foi removido." />
+        <EmptyState
+          icon={UserX}
+          title="Usuário não encontrado"
+          description="Esse perfil não existe ou foi removido."
+          action={
+            <Link to="/feed" className={buttonStyles()}>
+              Explorar o feed
+            </Link>
+          }
+        />
       </>
     )
   }
@@ -114,9 +125,10 @@ export default function ProfilePage() {
                 variant={follows ? 'secondary' : 'primary'}
                 icon={follows ? UserCheck : UserPlus}
                 loading={toggleFollow.isPending || (!!viewerUid && following.isPending)}
-                onClick={() =>
-                  viewerUid ? toggleFollow.mutate(!follows) : prompt({ title: `Entre para seguir @${p.username}`, follow: uid })
-                }
+                onClick={() => {
+                  if (!viewerUid) prompt({ title: `Entre para seguir @${p.username}`, follow: uid })
+                  else if (!reloadIfMissing(qk.following(viewerUid))) toggleFollow.mutate(!follows)
+                }}
               >
                 {follows ? 'Seguindo' : 'Seguir'}
               </Button>
@@ -150,7 +162,7 @@ export default function ProfilePage() {
           <EmptyState icon={Ban} title="Você bloqueou esta pessoa" description="Desbloqueie pelo menu ⋯ para ver os looks." />
         ) : outfits.isPending ? (
           <OutfitGridSkeleton />
-        ) : outfits.isError ? (
+        ) : outfits.isLoadingError ? (
           <ErrorState error={outfits.error} onRetry={() => void outfits.refetch()} />
         ) : outfits.data.length === 0 ? (
           <EmptyState

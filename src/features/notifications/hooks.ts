@@ -8,7 +8,7 @@ import { groupNotifications, type AppNotification } from './group'
 /** `fresh` busca de novo ao abrir (tela); sem ele, reaproveita o que já foi lido (sininho). */
 export function useNotifications({ fresh = false } = {}) {
   const { uid } = useViewer()
-  const { blocked } = useBlocks()
+  const blocks = useBlocks()
   const query = useQuery({
     queryKey: qk.notifications(uid),
     queryFn: () => fetchNotifications(uid),
@@ -16,8 +16,18 @@ export function useNotifications({ fresh = false } = {}) {
     refetchOnWindowFocus: true,
     refetchOnMount: fresh ? 'always' : true,
   })
-  const groups = groupNotifications(query.data ?? [], blocked)
-  return { ...query, groups, hasUnread: groups.some((g) => g.unread) }
+  // sem saber quem está bloqueado, não mostra (nem marca como lido) aviso nenhum
+  const failed = [query, blocks].filter((q) => q.isLoadingError)
+  const data = blocks.data ? query.data : undefined
+  const groups = groupNotifications(data ?? [], blocks.blocked)
+  return {
+    data,
+    groups,
+    hasUnread: groups.some((g) => g.unread),
+    isPending: failed.length === 0 && (query.isPending || blocks.isPending),
+    error: failed[0]?.error ?? null,
+    refetch: () => failed.forEach((q) => void q.refetch()),
+  }
 }
 
 export function useMarkAllRead() {

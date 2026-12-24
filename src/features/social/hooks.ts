@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { track } from '../../lib/analytics'
+import { requireServer } from '../../lib/firestore'
 import { qk } from '../../lib/queryKeys'
 import { useSession, useViewer } from '../auth/session'
 import { fetchBlocks, fetchFollowCounts, fetchFollowing, report, setBlocked, setFollow, type ReportReason } from './api'
@@ -9,7 +10,7 @@ const NONE: ReadonlySet<string> = new Set()
 export function useBlocks() {
   const { uid } = useViewer()
   const query = useQuery({ queryKey: qk.blocks(uid), queryFn: () => fetchBlocks(uid), enabled: !!uid, staleTime: Infinity })
-  return { blocked: (query.data ?? NONE) as ReadonlySet<string>, loading: !!uid && query.isPending }
+  return { ...query, blocked: (query.data ?? NONE) as ReadonlySet<string> }
 }
 
 export function useFollowing() {
@@ -27,7 +28,9 @@ export function useToggleFollow(target: string) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: async (follow: boolean) => {
-      if (profile) await setFollow(profile, target, follow)
+      if (!profile) return
+      await requireServer(profile.uid)
+      await setFollow(profile, target, follow)
     },
     onSuccess: (_data, follow) => {
       if (follow) track('follow')
@@ -46,7 +49,10 @@ export function useToggleBlock(target: string) {
   const { user } = useSession()
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (blocked: boolean) => setBlocked(user.uid, target, blocked),
+    mutationFn: async (blocked: boolean) => {
+      await requireServer(user.uid)
+      await setBlocked(user.uid, target, blocked)
+    },
     onSettled: () =>
       Promise.all([
         qc.invalidateQueries({ queryKey: qk.blocks(user.uid) }),

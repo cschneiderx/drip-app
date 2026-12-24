@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { DocumentSnapshot } from 'firebase/firestore'
+import { requireServer } from '../../lib/firestore'
 import { qk } from '../../lib/queryKeys'
 import { track } from '../../lib/analytics'
 import { useSession, useViewer } from '../auth/session'
@@ -151,8 +152,10 @@ export function useCreateOutfit() {
   const { profile } = useSession()
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ input, onProgress }: { input: NewOutfit; onProgress?: (f: number) => void }) =>
-      createOutfit(profile, input, onProgress),
+    mutationFn: async ({ input, onProgress }: { input: NewOutfit; onProgress?: (f: number) => void }) => {
+      await requireServer(profile.uid)
+      return createOutfit(profile, input, onProgress)
+    },
     onMutate: () => track('upload_started'),
     onSuccess: () => {
       track('upload_completed')
@@ -165,7 +168,10 @@ export function useDeleteOutfit() {
   const { uid } = useViewer()
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (outfit: Outfit) => deleteOutfit(outfit),
+    mutationFn: async (outfit: Outfit) => {
+      await requireServer(uid)
+      await deleteOutfit(outfit)
+    },
     onSuccess: (_data, outfit) => {
       removeOutfit(qc, outfit.id)
       qc.setQueryData<string[]>(qk.saves(uid), (ids) => ids?.filter((id) => id !== outfit.id))

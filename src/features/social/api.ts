@@ -1,8 +1,9 @@
 import {
-  collection, deleteDoc, doc, getCountFromServer, getDoc, getDocs, limit, orderBy, query, setDoc, writeBatch,
+  collection, deleteDoc, doc, getCountFromServer, getDoc, limit, orderBy, query, setDoc, writeBatch,
 } from 'firebase/firestore'
 import { UserFacingError } from '../../lib/errors'
 import { db } from '../../lib/firebase'
+import { getList } from '../../lib/firestore'
 import type { UserProfile } from '../../types'
 import { followNotification } from '../notifications/api'
 
@@ -13,7 +14,7 @@ const blocks = (uid: string) => collection(db, 'users', uid, 'blocks')
 // ---------- seguir ----------
 
 export async function fetchFollowing(uid: string): Promise<string[]> {
-  const snap = await getDocs(query(following(uid), orderBy('createdAt', 'desc'), limit(500)))
+  const snap = await getList(query(following(uid), orderBy('createdAt', 'desc'), limit(500)))
   return snap.docs.map((d) => d.id)
 }
 
@@ -55,7 +56,7 @@ export async function unlink(uid: string, other: string) {
 // ---------- bloquear ----------
 
 export async function fetchBlocks(uid: string): Promise<Set<string>> {
-  const snap = await getDocs(blocks(uid))
+  const snap = await getList(blocks(uid))
   return new Set(snap.docs.map((d) => d.id))
 }
 
