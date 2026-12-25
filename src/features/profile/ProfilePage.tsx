@@ -28,7 +28,7 @@ export default function ProfilePage() {
   const outfits = useUserOutfits(uid)
   const saves = useSavedIds()
   const counts = useFollowCounts(uid)
-  const following = useFollowing()
+  const following = useFollowing(!mine)
   const toggleFollow = useToggleFollow(uid)
   const { blocked } = useBlocks()
   const isBlocked = blocked.has(uid)

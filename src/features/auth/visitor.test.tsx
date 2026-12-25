@@ -198,9 +198,10 @@ test.each([
 test('desistir do convite esquece a ação', async () => {
   await visit('/user/ana')
   await userEvent.click(await screen.findByRole('button', { name: 'Seguir' }))
-  await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Fechar' }))
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-  await new Promise((resolve) => setTimeout(resolve, 10))
+  const dialog = screen.getByRole('dialog')
+  const closed = new Promise((resolve) => dialog.addEventListener('close', resolve))
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Fechar' }))
+  await closed
   await act(async () => void (await server.onAuth(user)))
   await screen.findByRole('button', { name: 'Seguir' })
   expect(server.following.size).toBe(0)

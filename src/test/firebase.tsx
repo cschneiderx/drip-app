@@ -79,6 +79,9 @@ export async function getDoc({ path }: Ref) {
 }
 
 export const getDocFromServer = getDoc
+export const getDocFromCache = async () => {
+  throw new FirebaseError('unavailable', 'nada guardado no aparelho')
+}
 
 export async function getDocs({ path, filters, order, max, after }: Query) {
   await server.beforeRead(path)

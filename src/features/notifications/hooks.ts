@@ -5,7 +5,7 @@ import { useBlocks } from '../social/hooks'
 import { fetchNotifications, markAllRead } from './api'
 import { groupNotifications, type AppNotification } from './group'
 
-/** `fresh` busca de novo ao abrir (tela); sem ele, reaproveita o que já foi lido (sininho). */
+/** `fresh` (tela) aceita avisos lidos há até 1 minuto; o sininho, há até 5. Cada busca lê até 60 documentos. */
 export function useNotifications({ fresh = false } = {}) {
   const { uid } = useViewer()
   const blocks = useBlocks()
@@ -14,7 +14,7 @@ export function useNotifications({ fresh = false } = {}) {
     queryFn: () => fetchNotifications(uid),
     enabled: !!uid,
     refetchOnWindowFocus: true,
-    refetchOnMount: fresh ? 'always' : true,
+    ...(fresh && { staleTime: 60_000 }),
   })
   // sem saber quem está bloqueado, não mostra (nem marca como lido) aviso nenhum
   const failed = [query, blocks].filter((q) => q.isLoadingError)

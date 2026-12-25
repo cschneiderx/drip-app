@@ -23,10 +23,14 @@ import { findCachedOutfit, patchOutfit, removeOutfit } from './cache'
 
 // ---------- leitura ----------
 
+// Buscar o feed de novo relê todas as páginas já abertas. Quem quer novidade antes usa "Procurar novos looks".
+const FEED_STALE = 30 * 60_000
+
 export function useFeed(tag: OutfitTag | null, enabled = true) {
   return useInfiniteQuery({
     enabled,
     queryKey: qk.feed(tag),
+    staleTime: FEED_STALE,
     queryFn: ({ pageParam }) => fetchFeedPage(tag, pageParam),
     initialPageParam: null as DocumentSnapshot | null,
     getNextPageParam: (last) => last.cursor,
@@ -37,6 +41,7 @@ export function useFollowingFeed(following: string[] | undefined, enabled: boole
   const { uid } = useViewer()
   return useInfiniteQuery({
     queryKey: qk.followingFeed(uid),
+    staleTime: FEED_STALE,
     queryFn: ({ pageParam }) => fetchFollowingPage(following ?? [], pageParam),
     initialPageParam: null as DocumentSnapshot | null,
     getNextPageParam: (last) => last.cursor,

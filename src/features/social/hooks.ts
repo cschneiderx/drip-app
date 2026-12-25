@@ -13,9 +13,9 @@ export function useBlocks() {
   return { ...query, blocked: (query.data ?? NONE) as ReadonlySet<string> }
 }
 
-export function useFollowing() {
+export function useFollowing(enabled = true) {
   const { uid } = useViewer()
-  return useQuery({ queryKey: qk.following(uid), queryFn: () => fetchFollowing(uid), enabled: !!uid, staleTime: Infinity })
+  return useQuery({ queryKey: qk.following(uid), queryFn: () => fetchFollowing(uid), enabled: enabled && !!uid, staleTime: Infinity })
 }
 
 export function useFollowCounts(target: string) {
