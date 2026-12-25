@@ -159,7 +159,7 @@ São regras de partida, sugeridas por mim, para trocar assim que houver números
 Em ordem:
 
 1. Publicar a versão nova (`npm run deploy`) e testar com uma conta de teste.
-2. Escolher o e-mail de contato e o nome do responsável; ler o texto do PR 7.
+2. Criar o e-mail de contato e colocar em `VITE_CONTACT_EMAIL` (o nome do responsável já está no texto).
 3. Pedir os 6 looks aos amigos, com autorização, e depois chegar perto de 40.
 4. Escolher onde guardar as fotos e criar a conta (pede cartão).
 5. Decidir o nome.

@@ -106,7 +106,7 @@ Dá para ligar os pixels da Meta e do TikTok antes disso? Enquanto não houver r
 ## 4. O que depende do Christian
 
 1. **E-mail de contato** público (`VITE_CONTACT_EMAIL`), que alguém leia de verdade. Sem ele, não vale publicar o texto novo.
-2. **Nome do responsável** (pessoa ou empresa) para a página. O código não tem esse campo; não inventei nem usei dado seu.
+2. **Nome do responsável** (pessoa ou empresa) para a página. **Resolvido em 25/12/2026:** nome informado pelo Christian, em `APP_OWNER` (`src/config.ts`).
 3. **Encarregado de dados:** agente pequeno, inclusive pessoa física, pode não indicar um, desde que tenha o canal de
    contato (Res. ANPD 2/2022, arts. 2 e 11). A dispensa cai se houver tratamento de alto risco, como dados de menores em larga
    escala (arts. 3 e 4).

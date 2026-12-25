@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { PageHeader } from '../../components/ui'
-import { APP_NAME } from '../../config'
+import { APP_NAME, APP_OWNER } from '../../config'
 import { setConsent, trackingConfigured, useConsent } from '../../lib/analytics'
 
 const EMAIL = import.meta.env.VITE_CONTACT_EMAIL
@@ -62,7 +62,7 @@ export function TermsPage() {
       <p>O app está em fase inicial, é gratuito e pode mudar ou ficar fora do ar.</p>
       <h2>Contato</h2>
       <p>
-        Fale com a gente por <Contact />.
+        O responsável pelo {APP_NAME} é {APP_OWNER}. Fale com a gente por <Contact />.
       </p>
     </Legal>
   )
@@ -73,8 +73,8 @@ export function PrivacyPage() {
   return (
     <Legal title="Privacidade">
       <p>
-        Esta página explica quais dados o {APP_NAME} usa, para quê, com quem ficam e como você controla isso. Para falar
-        com quem cuida dos seus dados, use <Contact />.
+        Esta página explica quais dados o {APP_NAME} usa, para quê, com quem ficam e como você controla isso. O
+        responsável pelos seus dados é {APP_OWNER}. Para tratar deles, use <Contact />.
       </p>
       <h2>Idade</h2>
       <p>

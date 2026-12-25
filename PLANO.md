@@ -92,9 +92,9 @@ O Claude faz sozinho, nesta ordem:
 
 - **Looks dos amigos:** pedir os 6 looks e o ok de cada um para usar as fotos no app.
 - **Nome:** pensar e decidir. *Recomendação do Claude:* manter "DRIP" nos testes e decidir antes do primeiro anúncio, conferindo antes se o nome está livre (marca, lojas e @ nas redes).
-- **E-mail de contato:** qual e-mail público mostrar nos termos e na privacidade (`VITE_CONTACT_EMAIL`). Hoje as páginas falam em "canal de contato" sem dizer qual.
+- **E-mail de contato:** qual e-mail público mostrar nos termos e na privacidade (`VITE_CONTACT_EMAIL`). Hoje as páginas falam em "canal de contato" sem dizer qual. *Sugestão do Claude:* um Gmail criado só para o app.
 - **Conta no Cloudflare R2:** criar quando for anunciar; depois o Claude faz a troca em `src/lib/photos.ts`.
 - **IDs dos pixels** da Meta e do TikTok: só quando for anunciar.
 - **Publicar** (`npm run deploy`) é sempre com você.
 - **Publicar a exclusão de conta:** regras, índices e site juntos (`npm run deploy`). O índice novo pode levar alguns minutos; até lá, excluir avisa o erro e não apaga nada. Depois, testar com uma conta de teste.
-- **Antes do próximo `npm run deploy`:** o texto legal novo já está na `main` (aprovado em 25/12/2026), mas faltam o e-mail de contato (`VITE_CONTACT_EMAIL`) e o nome do responsável. Antes de anunciar, mostrar a um advogado, principalmente a parte de menores de idade.
+- **Antes do próximo `npm run deploy`:** o texto legal novo já está na `main` (aprovado em 25/12/2026), com o nome do responsável (`APP_OWNER` em `src/config.ts`), mas falta o e-mail de contato (`VITE_CONTACT_EMAIL`). Antes de anunciar, mostrar a um advogado, principalmente a parte de menores de idade.
