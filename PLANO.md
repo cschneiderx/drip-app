@@ -9,7 +9,7 @@ App de descobrir looks no estilo swipe (passar, curtir, salvar, seguir e postar)
 
 ## Feito
 
-Conferido no código em 23/12/2026 (leitura do código e dos testes; as telas não foram clicadas uma a uma). ✅ = tem teste automático; ⚠️ = teste cobre só uma parte; ❌ = existe, mas sem teste. Atualizado em 24/12 depois das tarefas 3 a 16.
+Conferido no código em 23/12/2026 (leitura do código e dos testes; as telas não foram clicadas uma a uma). ✅ = tem teste automático; ⚠️ = teste cobre só uma parte; ❌ = existe, mas sem teste. Atualizado em 24/12 depois das tarefas 3 a 17.
 
 **Fase 1: base segura**
 - ✅ Regras do Firestore: `firestore.rules`, com testes em `tests/rules.test.ts`.
@@ -70,6 +70,7 @@ O Claude faz sozinho, nesta ordem:
 14. [x] **Peso do site e leituras do Firestore.** *Pronto:* antes e depois no `README.md`, e quantas pessoas por dia o grátis aguenta. **Feito em 25/12/2026.** O grátis aguenta umas 59 pessoas por dia (antes, 39), e o limite que estoura primeiro é o tráfego das fotos. Leituras por sessão: 310 → 224 com login, 144 → 90 como visitante. Primeiro acesso: 394 → 356 KB. Em troca, com o app aberto, looks novos levam até 30 minutos para aparecer (ou na hora, em "Procurar novos looks").
 15. [x] **Dados e privacidade.** Listar os dados que o código guarda ou envia e comparar com as páginas legais e a LGPD. *Pronto:* tabela em `docs/` com cada divergência e o texto proposto. **Feito em 25/12/2026** em `docs/dados-e-privacidade.md` (17 divergências; não substitui advogado). As mais graves: não há contato nem responsável, a idade de 18 anos é só declarada e o texto diz menos do que a medição faz. O texto novo está em um PR aberto, para você ler. Correções de código achadas ficaram só anotadas.
 16. [x] **Onde guardar as fotos.** Comparar Firebase Storage, Cloudflare R2 e Supabase. *Pronto:* documento com tabela, fontes e recomendação. **Feito em 25/12/2026** em `docs/onde-guardar-fotos.md`. Recomendado: R2 (centavos até 50 mil visitas por mês, mas pede cartão). Nada foi contratado. Tirando as fotos, o próximo limite são as leituras do Firestore, entre 6 mil e 16 mil visitas por mês.
+17. [x] **Kit de lançamento.** *Pronto:* documento com o que falta, anúncios, links e números da primeira semana. **Feito em 25/12/2026** em `docs/lancamento.md`. Achado: o endereço inicial (`/`) perde a campanha (`utm`) ao abrir o feed, então os links usam `/feed`.
 
 ## Decisões (23/12/2026)
 
