@@ -9,7 +9,7 @@ App de descobrir looks no estilo swipe (passar, curtir, salvar, seguir e postar)
 
 ## Feito
 
-Conferido no código em 23/12/2026 (leitura do código e dos testes; as telas não foram clicadas uma a uma). ✅ = tem teste automático; ⚠️ = teste cobre só uma parte; ❌ = existe, mas sem teste. Atualizado em 24/12 depois das tarefas 3 a 14.
+Conferido no código em 23/12/2026 (leitura do código e dos testes; as telas não foram clicadas uma a uma). ✅ = tem teste automático; ⚠️ = teste cobre só uma parte; ❌ = existe, mas sem teste. Atualizado em 24/12 depois das tarefas 3 a 15.
 
 **Fase 1: base segura**
 - ✅ Regras do Firestore: `firestore.rules`, com testes em `tests/rules.test.ts`.
@@ -68,6 +68,7 @@ O Claude faz sozinho, nesta ordem:
 12. [x] **Telas de vazio, erro e sem internet.** Feed, look, perfil, salvos e avisos nas três situações. *Pronto:* cada tela com mensagem clara e um próximo passo, com teste. **Feito em 24/12/2026** (29 testes em `src/app/states.test.tsx`, 1 em Postar e 2 no `npm run test:rules`). Corrigido: sem internet, as telas carregavam para sempre ou diziam que não havia nada; a aba "seguindo" travava se a lista de quem você segue falhasse; quando a página seguinte do feed falhava, os looks sumiam e o app tentava sem parar; se a lista de bloqueados ou de curtidas falhasse, o feed e os avisos mostravam gente bloqueada e looks já curtidos; Postar, Seguir, Bloquear e Apagar giravam sem parar sem internet. Ainda não: abrir o site já sem internet mostra o erro do navegador, porque o app em si não fica guardado no aparelho. A correção ainda não foi publicada.
 13. [x] **Acessibilidade e celular.** Teclado, leitor de tela, contraste, áreas de toque, "reduzir movimento" e telas de 360 px, sem redesenhar. *Pronto:* medido no Chromium com o axe em 37 cenas e testes em `src/app/a11y.test.tsx`. **Feito em 24/12/2026.** Os atalhos S e Z saíram, porque letras soltas atrapalham o leitor de tela; ↓ e ⌫ fazem o mesmo. Falta testar com TalkBack ou VoiceOver.
 14. [x] **Peso do site e leituras do Firestore.** *Pronto:* antes e depois no `README.md`, e quantas pessoas por dia o grátis aguenta. **Feito em 25/12/2026.** O grátis aguenta umas 59 pessoas por dia (antes, 39), e o limite que estoura primeiro é o tráfego das fotos. Leituras por sessão: 310 → 224 com login, 144 → 90 como visitante. Primeiro acesso: 394 → 356 KB. Em troca, com o app aberto, looks novos levam até 30 minutos para aparecer (ou na hora, em "Procurar novos looks").
+15. [x] **Dados e privacidade.** Listar os dados que o código guarda ou envia e comparar com as páginas legais e a LGPD. *Pronto:* tabela em `docs/` com cada divergência e o texto proposto. **Feito em 25/12/2026** em `docs/dados-e-privacidade.md` (17 divergências; não substitui advogado). As mais graves: não há contato nem responsável, a idade de 18 anos é só declarada e o texto diz menos do que a medição faz. O texto novo está em um PR aberto, para você ler. Correções de código achadas ficaram só anotadas.
 
 ## Decisões (23/12/2026)
 
@@ -87,5 +88,5 @@ O Claude faz sozinho, nesta ordem:
 - **IDs dos pixels** da Meta e do TikTok: só quando for anunciar.
 - **Publicar** (`npm run deploy`) é sempre com você.
 - **Publicar a exclusão de conta:** regras, índices e site juntos (`npm run deploy`). O índice novo pode levar alguns minutos; até lá, excluir avisa o erro e não apaga nada. Depois, testar com uma conta de teste.
-- **Texto de privacidade (sugestão):** ele diz que as denúncias enviadas são mantidas, mas não que também ficam os bloqueios e as denúncias feitos por outras pessoas. Vale acrescentar.
+- **Ler a proposta de texto** dos termos e da privacidade (PR aberto, sem merge) e a seção 4 de `docs/dados-e-privacidade.md`: faltam o e-mail de contato e o nome do responsável. Antes de anunciar, mostrar a um advogado, principalmente a parte de menores de idade.
 - **Cores com pouco contraste (gosto seu):** o texto branco no botão verde de curtir (2,3:1) e os ícones de desfazer, passar e curtir do feed (2,1 a 2,8:1) ficam abaixo do recomendado (4,5:1 para texto, 3:1 para ícone). Escurecer muda a cara do app, por isso ficou como está.

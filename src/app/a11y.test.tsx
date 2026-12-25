@@ -27,8 +27,8 @@ afterEach(closeApp)
 
 test.each([
   ['/feed', 'DRIP'],
-  ['/outfit/look1', '@ana · DRIP'],
-  ['/user/ana', '@ana · DRIP'],
+  ['/outfit/look1', 'Outfit · DRIP'],
+  ['/user/ana', 'Perfil · DRIP'], // sem o @: a medição envia o título
   ['/profile', 'Perfil · DRIP'],
   ['/profile/edit', 'Editar perfil · DRIP'],
   ['/saved', 'Salvos · DRIP'],

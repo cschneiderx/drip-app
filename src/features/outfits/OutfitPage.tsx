@@ -23,7 +23,7 @@ export default function OutfitPage() {
 
   return (
     <div className="min-h-full pb-8">
-      <PageHeader back title={outfit.data ? `@${outfit.data.uploaderUsername}` : 'Outfit'} />
+      <PageHeader back tabTitle="Outfit" title={outfit.data ? `@${outfit.data.uploaderUsername}` : 'Outfit'} />
       {outfit.isPending ? (
         <div className="space-y-4 p-4">
           <Skeleton className="aspect-[3/4] w-full rounded-3xl" />
