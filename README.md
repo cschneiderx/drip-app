@@ -85,7 +85,8 @@ pessoa logada tem 60 curtidas, 15 salvos, 10 seguindo e 15 avisos. Fotos estimad
 fim baixa mais 14, e aí a sessão volta aos 43 de antes. Cada curtida antiga (até 2 mil) soma 1 leitura a cada abertura do app. O 1 GiB
 guardado cabe cerca de 5 mil fotos.
 
-Serve para testar com amigos. Antes de investir em anúncio, mova as fotos para um armazenamento próprio.
+Serve para testar com amigos. Antes de investir em anúncio, mova as fotos para um armazenamento próprio. A comparação de preços está em
+`docs/onde-guardar-fotos.md`.
 
 ## Dados
 
