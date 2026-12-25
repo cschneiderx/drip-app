@@ -37,6 +37,7 @@ export default function ProfilePage() {
 
   const header = (
     <PageHeader
+      tabTitle="Perfil"
       back={!!paramUid}
       title={paramUid ? (profile.data ? `@${profile.data.username}` : 'Perfil') : 'Perfil'}
       right={

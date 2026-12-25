@@ -167,17 +167,20 @@ export function usePageTitle(title: string) {
 
 export function PageHeader({
   title,
+  tabTitle = title,
   back,
   right,
   className,
 }: {
   title: string
+  /** Título da aba, quando o da tela identifica alguém: a medição envia o título da aba. */
+  tabTitle?: string
   back?: boolean
   right?: ReactNode
   className?: string
 }) {
   const navigate = useNavigate()
-  usePageTitle(title)
+  usePageTitle(tabTitle)
   return (
     <header
       className={cn(
