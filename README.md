@@ -63,11 +63,27 @@ fotos pelo look.
 
 ## Limites do plano grátis
 
-| Limite | Na prática |
-| --- | --- |
-| 10 GiB de tráfego do Firestore por mês | cerca de 50 mil fotos carregadas (a 200 KB) |
-| 50 mil leituras por dia | cada look visto gasta umas 2 |
-| 1 GiB guardado | cerca de 5 mil fotos |
+Medido em 25/12/2026 com o app real e um Firebase de mentira que conta o que seria cobrado. Sessão típica: abrir, passar
+20 looks (logada, curtindo 5), abrir um perfil de 20 looks, voltar, ver os avisos (logada) e trocar de app uma vez. A
+pessoa logada tem 60 curtidas, 15 salvos, 10 seguindo e 15 avisos. Fotos estimadas em 200 KB.
+
+| Por sessão | Antes | Depois |
+| --- | --- | --- |
+| Leituras, logada | 310 | 224 |
+| Leituras, visitante | 144 | 90 |
+| Fotos baixadas | 43 | 29 |
+| Tráfego do Firestore | 8,6 MB | 5,8 MB |
+| Primeiro acesso ao site (brotli) | 394 KB | 356 KB |
+
+| Limite grátis | Pessoas por dia, uma sessão cada: antes | Depois |
+| --- | --- | --- |
+| 10 GiB de tráfego do Firestore por mês | 39 | **59** |
+| 50 mil leituras por dia | 161 logadas ou 347 visitantes | 223 logadas ou 555 visitantes |
+
+**O grátis aguenta cerca de 59 pessoas por dia**, e quem estoura primeiro é o tráfego das fotos, não as leituras. Conta:
+`10.240 MB ÷ 30 dias ÷ MB por sessão`. O perfil só baixa as fotos que chegam perto da tela: quem rola os 20 looks até o
+fim baixa mais 14, e aí a sessão volta aos 43 de antes. Cada curtida antiga (até 2 mil) soma 1 leitura a cada abertura do app. O 1 GiB
+guardado cabe cerca de 5 mil fotos.
 
 Serve para testar com amigos. Antes de investir em anúncio, mova as fotos para um armazenamento próprio.
 

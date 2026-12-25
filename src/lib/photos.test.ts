@@ -4,6 +4,9 @@ import type { WriteBatch } from 'firebase/firestore'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const stored = vi.hoisted(() => new Map<string, Record<string, unknown>>())
+/** O que já foi lido fica no aparelho, e ler de lá não conta na cota. */
+const device = vi.hoisted(() => new Map<string, Record<string, unknown>>())
+const charged = vi.hoisted(() => ({ reads: 0 }))
 
 vi.mock('./firebase', () => ({ db: {} }))
 vi.mock('./image', () => ({
@@ -12,7 +15,16 @@ vi.mock('./image', () => ({
 vi.mock('firebase/firestore', () => ({
   Bytes: { fromUint8Array: (bytes: Uint8Array) => ({ toUint8Array: () => bytes }) },
   doc: (_db: unknown, ...path: string[]) => path.join('/'),
-  getDoc: async (path: string) => ({ exists: () => stored.has(path), data: () => stored.get(path) }),
+  getDoc: async (path: string) => {
+    charged.reads += 1
+    const data = stored.get(path)
+    if (data) device.set(path, data)
+    return { exists: () => !!data, data: () => data }
+  },
+  getDocFromCache: async (path: string) => {
+    if (!device.has(path)) throw new Error('não está no aparelho')
+    return { exists: () => true, data: () => device.get(path) }
+  },
 }))
 
 const { deletePhotos, photoQuery, savePhotos } = await import('./photos')
@@ -38,7 +50,11 @@ async function save() {
   return images
 }
 
-beforeEach(() => stored.clear())
+beforeEach(() => {
+  stored.clear()
+  device.clear()
+  charged.reads = 0
+})
 
 describe('fotos', () => {
   it('o que foi guardado volta igual, comprimido e na mesma ordem', async () => {
@@ -73,6 +89,13 @@ describe('fotos', () => {
     commit()
     expect(stored.size).toBe(0)
     expect(await load(images[0]!)).toBeNull()
+  })
+
+  it('foto que já está no aparelho não gasta leitura de novo', async () => {
+    const [image] = await save()
+    await load(image!)
+    expect(await load(image!)).toMatch(/^blob:/)
+    expect(charged.reads).toBe(1)
   })
 
   it('posts antigos, com link normal, continuam aparecendo', async () => {

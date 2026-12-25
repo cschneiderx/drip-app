@@ -8,7 +8,7 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) onlineManage
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 60_000,
+      staleTime: 5 * 60_000, // cada releitura conta na cota grátis; o que a pessoa muda já atualiza a tela na hora
       gcTime: 10 * 60_000,
       retry: 1,
       refetchOnWindowFocus: false,

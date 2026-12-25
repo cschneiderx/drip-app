@@ -1,5 +1,5 @@
 import { queryOptions } from '@tanstack/react-query'
-import { Bytes, doc, getDoc, type WriteBatch } from 'firebase/firestore'
+import { Bytes, doc, getDoc, getDocFromCache, type WriteBatch } from 'firebase/firestore'
 import { db } from './firebase'
 import { compressImage } from './image'
 import { qk } from './queryKeys'
@@ -67,7 +67,9 @@ export const photoQuery = (src: string) =>
     queryFn: async () => {
       const id = idOf(src)
       if (!id) return src
-      const snap = await getDoc(photoRef(id))
+      // Foto nunca muda: se já está no aparelho, não gasta leitura nem tráfego da cota grátis
+      const saved = await getDocFromCache(photoRef(id)).catch(() => null)
+      const snap = saved?.exists() ? saved : await getDoc(photoRef(id))
       if (!snap.exists()) return null
       const { data, type } = snap.data() as { data: Bytes; type: string }
       return URL.createObjectURL(new Blob([new Uint8Array(data.toUint8Array())], { type }))

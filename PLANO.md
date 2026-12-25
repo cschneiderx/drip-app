@@ -9,7 +9,7 @@ App de descobrir looks no estilo swipe (passar, curtir, salvar, seguir e postar)
 
 ## Feito
 
-Conferido no código em 23/12/2026 (leitura do código e dos testes; as telas não foram clicadas uma a uma). ✅ = tem teste automático; ⚠️ = teste cobre só uma parte; ❌ = existe, mas sem teste. Atualizado em 24/12 depois das tarefas 3 a 13.
+Conferido no código em 23/12/2026 (leitura do código e dos testes; as telas não foram clicadas uma a uma). ✅ = tem teste automático; ⚠️ = teste cobre só uma parte; ❌ = existe, mas sem teste. Atualizado em 24/12 depois das tarefas 3 a 14.
 
 **Fase 1: base segura**
 - ✅ Regras do Firestore: `firestore.rules`, com testes em `tests/rules.test.ts`.
@@ -67,6 +67,7 @@ O Claude faz sozinho, nesta ordem:
 11. [x] **Testes das telas de postar, salvos e perfil.** Com telas, rotas e sessão reais e um Firebase de mentira (`src/test/firebase.tsx`). *Pronto:* testes passando no `npm test`, sem internet. **Feito em 24/12/2026** (17 testes). Acharam, já corrigido: em Postar, arquivo que não é foto sumia sem aviso e foto HEIC sem tipo era ignorada; em conexão lenta, salvar um look antes de a lista chegar escondia os outros salvos, e se falhasse o marcador ficava aceso; em Editar perfil, se alguém pegasse o username no meio, a tela continuava dizendo "Disponível". A correção ainda não foi publicada.
 12. [x] **Telas de vazio, erro e sem internet.** Feed, look, perfil, salvos e avisos nas três situações. *Pronto:* cada tela com mensagem clara e um próximo passo, com teste. **Feito em 24/12/2026** (29 testes em `src/app/states.test.tsx`, 1 em Postar e 2 no `npm run test:rules`). Corrigido: sem internet, as telas carregavam para sempre ou diziam que não havia nada; a aba "seguindo" travava se a lista de quem você segue falhasse; quando a página seguinte do feed falhava, os looks sumiam e o app tentava sem parar; se a lista de bloqueados ou de curtidas falhasse, o feed e os avisos mostravam gente bloqueada e looks já curtidos; Postar, Seguir, Bloquear e Apagar giravam sem parar sem internet. Ainda não: abrir o site já sem internet mostra o erro do navegador, porque o app em si não fica guardado no aparelho. A correção ainda não foi publicada.
 13. [x] **Acessibilidade e celular.** Teclado, leitor de tela, contraste, áreas de toque, "reduzir movimento" e telas de 360 px, sem redesenhar. *Pronto:* medido no Chromium com o axe em 37 cenas e testes em `src/app/a11y.test.tsx`. **Feito em 24/12/2026.** Os atalhos S e Z saíram, porque letras soltas atrapalham o leitor de tela; ↓ e ⌫ fazem o mesmo. Falta testar com TalkBack ou VoiceOver.
+14. [x] **Peso do site e leituras do Firestore.** *Pronto:* antes e depois no `README.md`, e quantas pessoas por dia o grátis aguenta. **Feito em 25/12/2026.** O grátis aguenta umas 59 pessoas por dia (antes, 39), e o limite que estoura primeiro é o tráfego das fotos. Leituras por sessão: 310 → 224 com login, 144 → 90 como visitante. Primeiro acesso: 394 → 356 KB. Em troca, com o app aberto, looks novos levam até 30 minutos para aparecer (ou na hora, em "Procurar novos looks").
 
 ## Decisões (23/12/2026)
 

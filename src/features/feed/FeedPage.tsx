@@ -44,7 +44,7 @@ function Feed({ uid }: { uid: string }) {
 
   const onlyFollowing = params.has('seguindo') && !guest
 
-  const following = useFollowing()
+  const following = useFollowing(onlyFollowing)
   const blocks = useBlocks()
   const { hasUnread } = useNotifications()
   const tagFeed = useFeed(tag, !onlyFollowing)

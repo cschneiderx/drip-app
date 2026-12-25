@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
@@ -44,6 +45,8 @@ function branding(): Plugin {
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), branding()],
+  // O Firestore só usa o re2js (146 KB) para testar regex de "pipelines" no aparelho, que o app não usa
+  resolve: { alias: { re2js: fileURLToPath(new URL('./src/lib/re2js.ts', import.meta.url)) } },
   build: {
     chunkSizeWarningLimit: 700,
     rolldownOptions: {
