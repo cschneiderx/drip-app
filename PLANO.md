@@ -82,13 +82,19 @@ O Claude faz sozinho, nesta ordem:
 - **Nome:** em aberto. "DRIP" continua provisório.
 - **Nome de usuário (24/12/2026):** contas novas usam o nome da pessoa, e não mais o começo do e-mail. As contas atuais ficam como estão; quem quiser troca em Editar perfil.
 
+## Decisões (25/12/2026)
+
+- **Texto legal:** aprovado. Entrou na `main`; só vai ao ar com o `npm run deploy`.
+- **Contraste do verde de curtir e dos ícones do feed:** fica como está nos testes com amigos.
+- **Fotos antes de anunciar:** Cloudflare R2, como em `docs/onde-guardar-fotos.md`. Nada contratado ainda: pede cartão e é o Christian quem cria a conta.
+
 ## Precisa de você
 
 - **Looks dos amigos:** pedir os 6 looks e o ok de cada um para usar as fotos no app.
 - **Nome:** pensar e decidir. *Recomendação do Claude:* manter "DRIP" nos testes e decidir antes do primeiro anúncio, conferindo antes se o nome está livre (marca, lojas e @ nas redes).
 - **E-mail de contato:** qual e-mail público mostrar nos termos e na privacidade (`VITE_CONTACT_EMAIL`). Hoje as páginas falam em "canal de contato" sem dizer qual.
+- **Conta no Cloudflare R2:** criar quando for anunciar; depois o Claude faz a troca em `src/lib/photos.ts`.
 - **IDs dos pixels** da Meta e do TikTok: só quando for anunciar.
 - **Publicar** (`npm run deploy`) é sempre com você.
 - **Publicar a exclusão de conta:** regras, índices e site juntos (`npm run deploy`). O índice novo pode levar alguns minutos; até lá, excluir avisa o erro e não apaga nada. Depois, testar com uma conta de teste.
-- **Ler a proposta de texto** dos termos e da privacidade (PR aberto, sem merge) e a seção 4 de `docs/dados-e-privacidade.md`: faltam o e-mail de contato e o nome do responsável. Antes de anunciar, mostrar a um advogado, principalmente a parte de menores de idade.
-- **Cores com pouco contraste (gosto seu):** o texto branco no botão verde de curtir (2,3:1) e os ícones de desfazer, passar e curtir do feed (2,1 a 2,8:1) ficam abaixo do recomendado (4,5:1 para texto, 3:1 para ícone). Escurecer muda a cara do app, por isso ficou como está.
+- **Antes do próximo `npm run deploy`:** o texto legal novo já está na `main` (aprovado em 25/12/2026), mas faltam o e-mail de contato (`VITE_CONTACT_EMAIL`) e o nome do responsável. Antes de anunciar, mostrar a um advogado, principalmente a parte de menores de idade.
